@@ -44,3 +44,16 @@ const back7=window.back;window.back=()=>{const d=$('pickP');if(d){d.remove();ret
 // tombol play: id "play" bentrok dengan ikon, jadi diikat lewat kelasnya
 document.querySelector('.ctrl button').onclick=()=>{playing=!playing;$('playIc').setAttribute('href',playing?'#pause':'#play')};
 const css8=document.createElement('style');css8.textContent='.track{display:none!important}';document.head.appendChild(css8);
+
+// peringatan video panjang untuk Remotion & Framer Motion
+let lastDur=5,agreed=false;
+const slowNote=document.createElement('p');slowNote.hidden=true;slowNote.style.cssText='margin:12px 0 0;padding:12px 14px;border-radius:16px;background:#5c3b00;color:#ffe2a8;font-size:13px;line-height:1.45';peekImg.before(slowNote);
+const dur9=()=>val(3)==='Kustom'?+range.value:lastDur;
+const slow=()=>['remotion','motion'].includes(P()?.engine)&&dur9()>30;
+const slowText=()=>'Video '+dur9()+' detik dengan '+ENG[P().engine]+' bisa sangat lama (di atas 1 menit bisa berjam-jam) dan membuat HP lag. Untuk video panjang lebih cocok Motion Canvas atau Three.js.';
+const warn=()=>{slowNote.hidden=!slow();if(!slowNote.hidden)slowNote.textContent=slowText()};
+const oc9=check;check=async()=>{const r=await oc9();if(r&&r.cfg)lastDur=r.cfg.duration;warn();return r};
+range.addEventListener('input',warn);document.addEventListener('click',()=>setTimeout(warn));
+const r9=render;render=async()=>{
+  if(!busy){await check();if(!agreed&&slow()){ask('Lanjut render video panjang?',slowText(),()=>{agreed=true;render()});return}}
+  agreed=false;return r9()};

@@ -41,7 +41,7 @@ suspend fun render(ctx: Context, web: WebView, cfg: Cfg, audio: Uri?, format: St
       for (i in 0 until total) {
         var data = web.js("fast($i,$scale)")
         if (data.isEmpty()) data = web.run("frame($i,$scale)")
-        if (!data.startsWith("data:")) error(data.ifEmpty { "Frame gagal dibuat" })
+        if (!data.startsWith("data:")) error("Frame ${i + 1} (detik ${i / cfg.fps}): " + data.removePrefix("ERR:").ifEmpty { "gagal dibuat" })
         writer?.join()
         writer = launch(Dispatchers.IO) { File(dir, "f%05d.jpg".format(i)).writeBytes(Base64.decode(data.substringAfter(','), Base64.DEFAULT)) }
         val now = System.currentTimeMillis()
