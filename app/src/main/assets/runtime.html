@@ -29,7 +29,7 @@ function rInterpolate(v,i,o,opt={}){let k=0;while(k<i.length-2&&v>i[k+1])k++;let
   if(opt.extrapolateLeft==='clamp'&&v<i[0])t=0;if(opt.extrapolateRight==='clamp'&&v>i[i.length-1])t=1;
   if(opt.easing)t=opt.easing(t);return o[k]+(o[k+1]-o[k])*t}
 function rSpring({frame,fps,delay=0,config={}}){const {damping=10,stiffness=100,mass=1}=config;let x=0,v=0;
-  for(let n=0;n<(frame-delay)*1000/fps;n++){v+=(-stiffness*(x-1)-damping*v)/mass/1000;x+=v/1000}return x}
+  for(let n=0;n<Math.min((frame-delay)*1000/fps,6000);n++){v+=(-stiffness*(x-1)-damping*v)/mass/1000;x+=v/1000}return x}
 // ---- Framer Motion (subset, dihitung per frame)
 const DEF={x:0,y:0,scale:1,rotate:0,opacity:1},EASE={linear:t=>t,easeIn:t=>t*t*t,easeOut:t=>1-Math.pow(1-t,3),easeInOut:t=>t<.5?4*t*t*t:1-Math.pow(2-2*t,3)/2};
 const AnimatePresence=({children})=>children;
@@ -86,7 +86,8 @@ function compile(code,kind){captured=null;
   const rem=kind==='remotion';
   return new Function(...NAMES,'{'+src+tail+'}')(rem?rInterpolate:interpolate,rem?rSpring:spring,clamp,window.React,useCurrentFrame,useVideoConfig,AbsoluteFill,Sequence,Img,motion,AnimatePresence,window.THREE,makeScene2D,Rect,Circle,Txt,createRef,all,chain,waitFor,h,media,registerRoot,Composition,p=>p)
 }
-function reset(){at=-1;gen=null;vt=null;queue=[];if(root){root.unmount();root=null}if(three){three.renderer.dispose();three.renderer.forceContextLoss();three=null}}
+let lastSig=null,lastShot=null,drawErr="";
+function reset(){lastSig=lastShot=null;drawErr="";at=-1;gen=null;vt=null;queue=[];if(root){root.unmount();root=null}if(three){three.renderer.dispose();three.renderer.forceContextLoss();three=null}}
 function setup(c){reset();cfg=c;cv.width=c.width;cv.height=c.height;return 'ok'}
 function setMedia(n,url){pending++;const i=new Image();i.onload=()=>{media[n]=i;pending--};i.onerror=()=>pending--;i.src=url;return 'ok'}
 const srcs=()=>Object.fromEntries((user.props.media||[]).map(n=>[n,media[n]?media[n].src:holder(n).toDataURL()]));
@@ -111,13 +112,19 @@ async function draw(f){
     if(!framer||at<0)ReactDOM.flushSync(()=>root.render(h2(Frame.Provider,{value:f},h2(user.main,{width:W,height:H,...user.props,media:srcs(),...Object.fromEntries((user.imgKeys||[]).filter(k=>media[k]).map(k=>[k,media[k].src]))}))));
     if(framer){const target=1000+f*1000/cfg.fps;await new Promise(r=>setTimeout(r,at<0?30:0));
       do{vt=Math.min(target,vt+16);const q=queue;queue=[];q.forEach(c=>c(vt));await null;await null}while(vt<target);at=f}
-    const keep=vt;vt=null;const shot=await htmlToImage.toCanvas(host,{width:W,height:H,pixelRatio:1,skipFonts:true,style:{zIndex:'0',position:'static'}});vt=keep;ctx.drawImage(shot,0,0,W,H)}
+    const sig=host.innerHTML;
+    if(sig!==lastSig){const keep=vt;vt=null;lastShot=await htmlToImage.toCanvas(host,{width:W,height:H,pixelRatio:1,skipFonts:true,style:{zIndex:'0',position:'static'}});vt=keep;lastSig=sig}
+    ctx.drawImage(lastShot,0,0,W,H)}
   ctx.restore()
 }
 const pv=document.createElement('canvas');
 function peek(){const s=240/Math.max(cv.width,cv.height);pv.width=Math.round(cv.width*s);pv.height=Math.round(cv.height*s);pv.getContext('2d').drawImage(cv,0,0,pv.width,pv.height);return pv.toDataURL('image/jpeg',0.6)}
-const frame=f=>job(async()=>{await draw(f);return cv.toDataURL('image/jpeg',0.95)});
-const thumb=f=>job(async()=>{await draw(f);const s=Math.min(1,480/Math.max(cv.width,cv.height));pv.width=Math.round(cv.width*s);pv.height=Math.round(cv.height*s);
+function enc(short){const s=short/Math.min(cv.width,cv.height);if(!short||s>=1)return cv.toDataURL('image/jpeg',0.9);
+  pv.width=Math.round(cv.width*s);pv.height=Math.round(cv.height*s);pv.getContext('2d').drawImage(cv,0,0,pv.width,pv.height);return pv.toDataURL('image/jpeg',0.9)}
+// jalur cepat tanpa antrean untuk engine berbasis canvas
+function fast(f,short){if(engine==='remotion'||engine==='framer')return '';if(!drawErr)draw(f).catch(e=>drawErr=e.message);return drawErr?'ERR:'+drawErr:enc(short)}
+const frame=(f,short)=>job(async()=>{await draw(f);return enc(short)});
+const thumb=f=>job(async()=>{await draw(f);const s=Math.min(1,360/Math.max(cv.width,cv.height));pv.width=Math.round(cv.width*s);pv.height=Math.round(cv.height*s);
   pv.getContext('2d').drawImage(cv,0,0,pv.width,pv.height);return pv.toDataURL('image/jpeg',0.7)});
 const ASPECT={"9:16":[720,1280],"16:9":[1280,720],"1:1":[1080,1080],"4:3":[960,720],"3:4":[720,960],"4:5":[864,1080],"21:9":[1680,720]};
 const load=(code,aspect,over)=>job(async()=>{

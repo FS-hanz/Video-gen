@@ -34,12 +34,25 @@ suspend fun render(ctx: Context, web: WebView, cfg: Cfg, audio: Uri?, format: St
   try {
     web.js("stop()"); web.js("setup(${cfg.json()})")
     val total = cfg.fps * cfg.duration
-    for (i in 0 until total) {
-      val data = web.run("frame($i)")
-      if (!data.startsWith("data:")) error(data.ifEmpty { "Frame gagal dibuat" })
-      withContext(Dispatchers.IO) { File(dir, "f%05d.jpg".format(i)).writeBytes(Base64.decode(data.substringAfter(','), Base64.DEFAULT)) }
-      progress("Frame ${i + 1}/$total")
-      if (peek && i % cfg.fps == 0) onPeek(web.js("peek()"))
+    coroutineScope {
+      var writer: Job? = null
+      val start = System.currentTimeMillis()
+      var shown = 0L
+      for (i in 0 until total) {
+        var data = web.js("fast($i,$scale)")
+        if (data.isEmpty()) data = web.run("frame($i,$scale)")
+        if (!data.startsWith("data:")) error(data.ifEmpty { "Frame gagal dibuat" })
+        writer?.join()
+        writer = launch(Dispatchers.IO) { File(dir, "f%05d.jpg".format(i)).writeBytes(Base64.decode(data.substringAfter(','), Base64.DEFAULT)) }
+        val now = System.currentTimeMillis()
+        if (now - shown > 700 || i == total - 1) {
+          shown = now
+          val left = (now - start) * (total - i - 1) / (i + 1) / 1000
+          progress("Frame ${i + 1}/$total · sisa sekitar ${left / 60} mnt ${left % 60} dtk")
+        }
+        if (peek && i % (cfg.fps * 2) == 0) onPeek(web.js("peek()"))
+        if (i % 3 == 0) delay(12)
+      }
     }
     val tracks = mutableListOf<File>()
     if (web.js("sfx()") == "wait") {
@@ -66,8 +79,8 @@ suspend fun render(ctx: Context, web: WebView, cfg: Cfg, audio: Uri?, format: St
       a += listOf("-t", "${cfg.duration}", out.path)
       return a.toTypedArray()
     }
-    val soft = if (ext == "webm") listOf("-c:v", "libvpx-vp9", "-b:v", "0", "-crf", "${cfg.crf + 9}", "-deadline", "realtime", "-cpu-used", "5", "-pix_fmt", "yuv420p")
-      else listOf("-c:v", "libx264", "-preset", "veryfast", "-crf", "${cfg.crf}", "-pix_fmt", "yuv420p")
+    val soft = if (ext == "webm") listOf("-c:v", "libvpx-vp9", "-b:v", "0", "-crf", "${cfg.crf + 9}", "-deadline", "realtime", "-cpu-used", "8", "-row-mt", "1", "-pix_fmt", "yuv420p")
+      else listOf("-c:v", "libx264", "-preset", "superfast", "-crf", "${cfg.crf}", "-pix_fmt", "yuv420p")
 
     return withContext(Dispatchers.IO) {
       ensureActive()

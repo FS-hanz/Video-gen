@@ -142,7 +142,7 @@ const setAspect=a=>{if(!P())return;P().aspect=a===ASPECTS[0]?'':a;markAspect();t
 asp.onclick=e=>{const b=e.target.closest('button');if(b)setAspect(b.textContent)};
 $('ratio').onclick=()=>{const a=ASPECTS[(ASPECTS.indexOf(P()?.aspect||ASPECTS[0])+1)%5];setAspect(a);toast('Rasio: '+a)};
 const css=document.createElement('style');css.textContent='.seg.scroll{overflow-x:auto;flex-wrap:nowrap!important}.seg.scroll button{flex:0 0 auto;padding:8px 14px}input[type=range]{accent-color:var(--pri)}#props{flex:1;min-height:0;overflow:auto;padding:0 16px 16px}#props label{display:block;font-size:12px;color:var(--mut);margin-top:12px}#props input,#props select,#ren input{width:100%;min-height:40px;padding:8px 12px;border-radius:12px;border:0;background:var(--s2);color:var(--tx);font:inherit}#props .btn{margin:10px 8px 0 0}';document.head.appendChild(css);
-picks()[0].classList.add('scroll');
+
 const ov=()=>((P().overs??={})[P().engine]??={});
 const panel=document.createElement('div');panel.id='props';panel.hidden=true;$('edbox').after(panel);
 const modes=document.createElement('div');modes.className='seg';modes.style.margin='0 12px 8px';modes.innerHTML='<button class="on">Kode</button><button>Props</button>';$('edbox').before(modes);

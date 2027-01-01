@@ -16,7 +16,7 @@ const oc=check;check=async()=>{const r=await oc();$$('[data-img]').forEach(b=>{c
 // setelan
 const rows=$$('.sw'),hwRow=rows[0].closest('.row'),nRow=rows[1].closest('.row');
 hwRow.querySelector('small').textContent='Memakai chip video HP (MediaCodec) agar MP4 lebih cepat jadi. Ukuran dan kualitas bisa berbeda; jika gagal, otomatis pakai encoder biasa.';
-const pRow=nRow.cloneNode(true);pRow.querySelector('.t').innerHTML='Kontrol render: pratinjau frame<small>Menampilkan 1 frame kecil tiap detik video selama render. Matikan agar lebih ringan. Proses bisa dibatalkan kapan saja.</small>';nRow.after(pRow);
+const pRow=nRow.cloneNode(true);pRow.querySelector('.t').innerHTML='Kontrol render: pratinjau frame<small>Menampilkan 1 frame kecil tiap 2 detik video selama render. Matikan agar lebih ringan. Proses bisa dibatalkan kapan saja.</small>';nRow.after(pRow);
 $$('.row small').forEach(s=>s.style.whiteSpace='normal');
 try{JSON.parse(localStorage.cmsw).forEach((v,i)=>$$('.sw')[i].classList.toggle('on',v))}catch(e){}
 document.addEventListener('click',e=>{if(e.target.closest('.sw'))setTimeout(()=>localStorage.cmsw=JSON.stringify($$('.sw').map(s=>s.classList.contains('on'))))});
@@ -40,3 +40,7 @@ window.addEventListener('click',e=>{const b=e.target.closest?.('#renderBtn');if(
   document.body.appendChild(d);
   d.onclick=ev=>{const c=ev.target.closest('[data-pick]');if(!c&&ev.target!==d)return;d.remove();if(!c?.dataset.pick)return;cur=+c.dataset.pick;list();load();picked=true;b.click();picked=false}},true);
 const back7=window.back;window.back=()=>{const d=$('pickP');if(d){d.remove();return true}return back7()};
+
+// tombol play: id "play" bentrok dengan ikon, jadi diikat lewat kelasnya
+document.querySelector('.ctrl button').onclick=()=>{playing=!playing;$('playIc').setAttribute('href',playing?'#pause':'#play')};
+const css8=document.createElement('style');css8.textContent='.track{display:none!important}';document.head.appendChild(css8);

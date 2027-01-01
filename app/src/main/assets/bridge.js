@@ -36,7 +36,7 @@ async function prepare(){
     if(d.error){message('Preview gagal');toast(d.error);return}
     const im=new Image();im.src=d.url;await im.decode();if(g!==gen)return;list.push(im);
     const c=$('cv');if(!i){c.width=im.width;c.height=im.height}
-    message(`Memuat preview ${Math.round((i+1)/n*100)}%`)
+    c.getContext('2d').drawImage(im,0,0);$('fr').textContent=Math.round((i+1)/n*100)+'%'
   }
   frames=list;frame=0;playing=true;$('playIc').setAttribute('href','#pause')
 }
