@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CodeMotion UI Mockup</title>
+<meta name="claude:search" content="Mockup interaktif CodeMotion, aplikasi Android untuk membuat video dari kode JavaScript. Coba halaman selamat datang dan tur fitur, beranda, editor kode, upload file, preview animasi, render, dan pengaturan. Bergaya Material 3 dengan tema gelap dan terang.">
+<style>
+:root,[data-theme=dark]{--bg:#0f1115;--s1:#171a21;--s2:#1f232c;--s3:#2a2f3a;--tx:#eef0f5;--mut:#9aa1b0;--line:#2b303b;--pri:#ff7a50;--onpri:#2a0b00;--pric:#41231a;--sec:#3fd6c2;--secc:#12352f;--code:#0b0d11;--k:#ff8fa3;--st:#8fe0a1;--nu:#ffc66d;--fn:#7cc4ff;--cm:#667085;--page:#07080a;color-scheme:dark}
+[data-theme=light]{--bg:#f7f8fb;--s1:#ffffff;--s2:#eef0f5;--s3:#e2e5ec;--tx:#171a21;--mut:#5d6473;--line:#dfe2ea;--pri:#c9461c;--onpri:#fff;--pric:#ffe3d9;--sec:#08786b;--secc:#d3f1ec;--code:#fbfcfe;--k:#b4234f;--st:#17703a;--nu:#96550a;--fn:#1660b0;--cm:#8a91a0;--page:#e6e8ee;color-scheme:light}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:Roboto,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--page);color:var(--tx);min-height:100vh;display:flex;align-items:center;justify-content:center;gap:48px;padding:20px}
+button,input,textarea{font:inherit;color:inherit;border:0;background:none}
+button{cursor:pointer;position:relative;overflow:hidden}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--pri);outline-offset:-2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<style>body{padding:0!important;display:block!important}.side,.status,.gest{display:none!important}.phone{width:100%!important;height:100vh!important;height:100dvh!important;border:0!important;border-radius:0!important}.tools{overflow-x:auto}.tools .btn{flex:none}</style>
+</head>
+<body>
+<style>
+.side{width:250px;display:flex;flex-direction:column;gap:6px}
+.side h1{font-size:30px;letter-spacing:-.8px;display:flex;gap:10px;align-items:center}
+.side p{color:var(--mut);font-size:14px;line-height:1.55;margin:6px 0 14px}
+.side .nav{display:flex;gap:12px;align-items:center;padding:12px 16px;border-radius:28px;font-weight:500;text-align:left}
+.side .nav.on{background:var(--pric);color:var(--pri)}
+.logo{width:38px;height:38px;border-radius:12px;background:var(--pri);color:var(--onpri);display:grid;place-items:center;flex:none}
+.seg{display:flex;background:var(--s2);border-radius:24px;padding:4px;gap:2px}
+.seg button{flex:1;padding:8px 6px;border-radius:20px;font-size:13px;color:var(--mut);display:flex;gap:5px;justify-content:center;align-items:center;white-space:nowrap}
+.seg button.on{background:var(--s1);color:var(--tx);box-shadow:0 1px 4px #0003}
+.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ic.s{width:16px;height:16px}
+.phone{width:392px;height:830px;border-radius:44px;background:var(--bg);border:9px solid #05060a;box-shadow:0 30px 70px #0006,0 0 0 1px #5556;position:relative;overflow:hidden;overflow:clip;display:flex;flex-direction:column;flex:none}
+.status{height:32px;display:flex;justify-content:space-between;align-items:center;padding:0 22px;font-size:13px;font-weight:600;flex:none;position:relative}
+.status:after{content:"";position:absolute;left:50%;top:9px;width:13px;height:13px;border-radius:50%;background:#05060a;transform:translateX(-50%)}
+.gest{height:20px;flex:none;display:grid;place-items:center;background:var(--s1)}
+.gest i{width:110px;height:4px;border-radius:4px;background:var(--tx);opacity:.7}
+@media (max-width:760px){body{padding:0;display:block}.side{display:none}.phone{width:100%;height:100vh;height:100dvh;border:0;border-radius:0}.status,.gest{display:none}}
+</style>
+
+<style>
+.screen{flex:1;display:none;flex-direction:column;min-height:0}
+.screen.on{display:flex;animation:in .25s ease}
+@keyframes in{from{opacity:0;transform:translateY(10px)}}
+.bar{display:flex;align-items:center;gap:8px;padding:10px 14px;flex:none}
+.bar h2{font-size:21px;flex:1;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;flex:none}
+.ib:hover{background:var(--s2)}
+.scroll{flex:1;overflow-y:auto;padding:2px 16px 96px;scrollbar-width:none}
+.label{display:flex;justify-content:space-between;align-items:center;margin:20px 2px 10px;font-size:15px;font-weight:600}
+.label button{color:var(--pri);font-size:13px;font-weight:600}
+.hero{border-radius:28px;padding:20px;background:var(--pric);position:relative;overflow:hidden}
+.hero h3{font-size:22px;line-height:1.25;max-width:240px;letter-spacing:-.4px}
+.hero p{font-size:13px;color:var(--mut);margin:6px 0 16px;max-width:230px}
+.hero svg.deco{position:absolute;right:-12px;top:14px;width:120px;height:120px;color:var(--pri);opacity:.55}
+.btn{display:inline-flex;gap:8px;align-items:center;justify-content:center;height:46px;padding:0 22px;border-radius:24px;background:var(--pri);color:var(--onpri);font-weight:700;font-size:14px}
+.btn.tonal{background:var(--s2);color:var(--tx)}
+.engines{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.eng{background:var(--s1);border:1px solid var(--line);border-radius:20px;padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:12px;font-weight:600}
+.badge{width:40px;height:40px;border-radius:14px;display:grid;place-items:center;background:var(--secc);color:var(--sec)}
+.proj{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:10px;background:var(--s1);border-radius:20px;margin-bottom:8px;border:1px solid var(--line)}
+.thumb{width:76px;height:54px;border-radius:12px;flex:none;display:grid;place-items:center;color:#fff}
+.g1{background:linear-gradient(135deg,#ff7a50,#7b1e4b)}.g2{background:linear-gradient(135deg,#1fc8b1,#153a63)}.g3{background:linear-gradient(135deg,#ffbe4d,#b23a22)}.g4{background:linear-gradient(135deg,#4f8dff,#151b3d)}
+.proj b{display:block;font-size:14px}.proj small{color:var(--mut);font-size:12px}
+.proj .t{flex:1;min-width:0}
+.fab{position:absolute;right:18px;bottom:112px;height:56px;border-radius:18px;padding:0 20px;box-shadow:0 8px 22px #0005;z-index:3}
+.bottom{display:flex;background:var(--s1);padding:10px 6px 6px;flex:none;border-top:1px solid var(--line)}
+.bottom button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11.5px;color:var(--mut);font-weight:600}
+.bottom span{width:58px;height:30px;border-radius:16px;display:grid;place-items:center;transition:background .2s}
+.bottom button.on{color:var(--tx)}.bottom button.on span{background:var(--pric);color:var(--pri)}
+.rip{position:absolute;border-radius:50%;background:currentColor;opacity:.18;transform:scale(0);animation:rp .5s forwards;pointer-events:none}
+@keyframes rp{to{transform:scale(1);opacity:0}}
+</style>
+<style>
+.tabs{display:flex;gap:6px;padding:0 12px 8px;overflow-x:auto;scrollbar-width:none;flex:none}
+.chip{height:34px;padding:0 13px;border-radius:10px;border:1px solid var(--line);font-size:13px;font-weight:600;white-space:nowrap;display:flex;align-items:center;gap:6px;flex:none}
+.chip.on{background:var(--secc);border-color:transparent;color:var(--sec)}
+.stage{margin:0 12px;background:#05060a;border-radius:20px;height:232px;display:grid;place-items:center;flex:none;position:relative}
+.stage canvas{max-width:100%;max-height:100%;border-radius:10px}
+.ratio{position:absolute;right:8px;top:8px;background:#ffffff1f;color:#fff;border-radius:8px;padding:4px 9px;font-size:11px;font-weight:700}
+.ctrl{display:flex;align-items:center;gap:8px;padding:6px 14px;flex:none;font:12px ui-monospace,"Roboto Mono",monospace;color:var(--mut)}
+.ctrl input{flex:1;accent-color:var(--pri);min-width:0}
+.track{margin:0 14px 8px;display:flex;gap:3px;flex:none;font-size:10px;font-weight:700}
+.track i{font-style:normal;padding:4px 8px;border-radius:6px;background:var(--s2);white-space:nowrap;overflow:hidden}
+.editor{flex:1;min-height:0;display:flex;background:var(--code);border-top:1px solid var(--line);font:12px/19px ui-monospace,"Roboto Mono","JetBrains Mono",monospace}
+.ln{padding:10px 8px;text-align:right;color:var(--cm);white-space:pre;overflow:hidden;min-width:34px}
+.wrap{position:relative;flex:1;min-width:0}
+.wrap pre,.wrap textarea{position:absolute;inset:0;padding:10px 8px;white-space:pre;overflow:auto;font:inherit;tab-size:2;letter-spacing:0}
+.wrap pre{overflow:hidden;pointer-events:none}
+.wrap textarea{color:transparent;caret-color:var(--tx);resize:none;width:100%;height:100%}
+.k{color:var(--k)}.st{color:var(--st)}.nu{color:var(--nu)}.fn{color:var(--fn)}.cm{color:var(--cm)}
+.keys{display:flex;gap:6px;padding:7px 10px;background:var(--s1);overflow-x:auto;scrollbar-width:none;flex:none}
+.keys button{min-width:36px;height:34px;border-radius:8px;background:var(--s2);font:600 13px ui-monospace,monospace;padding:0 9px;flex:none}
+.card{background:var(--s1);border:1px solid var(--line);border-radius:22px;padding:16px}
+.opt{font-size:12px;color:var(--mut);font-weight:700;margin:16px 2px 8px}
+.ring{display:grid;place-items:center;margin:18px auto 14px;width:150px;height:150px;border-radius:50%;background:conic-gradient(var(--pri) var(--p,0%),var(--s2) 0)}
+.ring div{width:128px;height:128px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-size:30px;font-weight:700}
+.row{display:flex;align-items:center;gap:14px;padding:14px;width:100%;text-align:left;border-bottom:1px solid var(--line);font-size:14px}
+.row:last-child{border:0}.row .t{flex:1}.row small{display:block;color:var(--mut);font-size:12px}
+.sw{width:48px;height:28px;border-radius:16px;background:var(--s3);position:relative;flex:none}
+.sw:after{content:"";position:absolute;width:20px;height:20px;border-radius:50%;top:4px;left:4px;background:var(--mut);transition:.2s}
+.sw.on{background:var(--pri)}.sw.on:after{left:24px;background:var(--onpri)}
+.scrim{position:absolute;inset:0;background:#0008;z-index:5;display:none}.scrim.on{display:block}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--s1);border-radius:28px 28px 0 0;padding:12px 16px 28px;z-index:6;transform:translateY(105%);transition:transform .28s;visibility:hidden}
+.sheet.on{transform:none;visibility:visible}
+.sheet .grab{width:34px;height:4px;background:var(--mut);border-radius:4px;margin:0 auto 14px}
+.toast{position:absolute;left:16px;right:16px;bottom:100px;background:var(--tx);color:var(--bg);padding:13px 16px;border-radius:12px;font-size:13px;z-index:8;opacity:0;pointer-events:none;transition:.25s}
+.toast.on{opacity:1}
+</style>
+
+<svg width="0" height="0" style="position:absolute">
+<symbol id="up" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></symbol>
+<symbol id="trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></symbol>
+<symbol id="spark" viewBox="0 0 24 24"><path d="M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z"/></symbol>
+<symbol id="home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></symbol>
+<symbol id="code" viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></symbol>
+<symbol id="render" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol>
+<symbol id="film" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></symbol>
+<symbol id="set" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h10M18 18h2"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="18" r="2"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M19 5l-1.500 1.500M6.500 17.500L5 19"/></symbol>
+<symbol id="moon" viewBox="0 0 24 24"><path d="M20 14.500A8.500 8.500 0 119.500 4 7 7 0 0020 14.500z"/></symbol>
+<symbol id="phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></symbol>
+<symbol id="back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+<symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16.500 16.500L21 21"/></symbol>
+<symbol id="atom" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1.500"/><ellipse cx="12" cy="12" rx="10" ry="4"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(120 12 12)"/></symbol>
+<symbol id="wave" viewBox="0 0 24 24"><path d="M2 17C6 17 6 7 11 7s5 10 11 10"/><circle cx="11" cy="7" r="2"/></symbol>
+<symbol id="shape" viewBox="0 0 24 24"><rect x="3" y="3" width="10" height="10" rx="2"/><circle cx="15" cy="15" r="6"/></symbol>
+<symbol id="more" viewBox="0 0 24 24"><path d="M12 5h.01M12 12h.01M12 19h.01"/></symbol>
+<symbol id="folder" viewBox="0 0 24 24"><path d="M3 6a2 2 0 012-2h4l2 3h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></symbol>
+<symbol id="chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></symbol>
+<symbol id="bell" viewBox="0 0 24 24"><path d="M6 17V10a6 6 0 0112 0v7l2 1H4zM10 21h4"/></symbol>
+<symbol id="share" viewBox="0 0 24 24"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="M9 11l6-4M9 13l6 4"/></symbol>
+</svg>
+
+<style>
+.screen{position:relative}
+#s-editor .editor{border-bottom:1px solid var(--line)}
+.tools{display:flex;gap:8px;padding:0 12px 10px;align-items:center;flex:none}
+.tools .fname{flex:1;min-width:0;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tools .btn{height:36px;padding:0 14px;font-size:13px}
+#s-preview .stage{flex:1;height:auto;min-height:0;margin-bottom:6px}
+#s-preview .stage canvas{position:absolute;inset:12px;margin:auto;max-width:calc(100% - 24px);max-height:calc(100% - 24px)}
+#s-preview .track{margin-bottom:14px}
+.proj{padding:4px 6px 4px 4px;animation:pop .35s ease backwards}
+.proj:nth-child(2){animation-delay:.06s}.proj:nth-child(3){animation-delay:.12s}.proj:nth-child(4){animation-delay:.18s}
+.proj .open{display:flex;gap:12px;align-items:center;flex:1;min-width:0;text-align:left;padding:6px;border-radius:14px}
+.proj.out{animation:none;transition:.25s;opacity:0;transform:translateX(60px)}
+@keyframes pop{from{opacity:0;transform:translateY(12px)}}
+.empty{display:none;position:absolute;inset:0;background:var(--bg);z-index:2;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:30px;color:var(--mut);font-size:14px}
+.empty.on{display:flex}
+.label .danger{color:var(--pri);display:flex;gap:4px;align-items:center}
+.dlg{position:absolute;inset:0;z-index:25;background:#0009;display:none;place-items:center;padding:28px}
+.dlg.on{display:grid;animation:fade .15s}
+.dlg>div{background:var(--s2);border-radius:28px;padding:24px 24px 16px;width:100%;max-width:320px;animation:zoom .2s ease}
+.dlg h3{font-size:22px;font-weight:500;margin-bottom:12px}
+.dlg p{font-size:14px;line-height:1.5;color:var(--mut)}
+.dlg .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:22px}
+.dlg .acts button{height:40px;padding:0 18px;border-radius:20px;color:var(--pri);font-weight:700;font-size:14px}
+.dlg .acts button:hover{background:var(--s3)}
+@keyframes fade{from{opacity:0}}@keyframes zoom{from{opacity:0;transform:scale(.88)}}
+.welcome{position:absolute;inset:0;z-index:20;background:var(--bg);display:none;flex-direction:column;padding:48px 24px 24px;overflow-y:auto}
+.welcome.on{display:flex}
+.welcome>*{animation:pop .45s ease backwards}
+.welcome .logo{width:76px;height:76px;border-radius:24px;animation:float 3s ease-in-out infinite;margin-bottom:22px}
+.welcome .logo .ic{width:40px;height:40px}
+@keyframes float{50%{transform:translateY(-8px)}}
+.welcome h2{font-size:30px;line-height:1.2;letter-spacing:-.6px}
+.welcome>p{color:var(--mut);font-size:14px;line-height:1.6;margin:12px 0 20px}
+.feat{display:flex;gap:14px;align-items:center;padding:12px;background:var(--s1);border:1px solid var(--line);border-radius:20px;margin-bottom:8px;font-size:14px;font-weight:600}
+.feat small{display:block;color:var(--mut);font-weight:400;font-size:12px}
+.welcome .btn{flex:none;margin-top:8px;width:100%}.welcome .sp{flex:1;min-height:8px}
+.tour{position:absolute;inset:0;z-index:30;display:none}.tour.on{display:block}
+.spot{position:absolute;border-radius:18px;border:2px solid var(--pri);box-shadow:0 0 0 2000px #000b;transition:all .35s ease}
+.spot:after{content:"";position:absolute;inset:-7px;border-radius:22px;border:2px solid var(--pri);animation:pulse 1.4s ease-out infinite}
+@keyframes pulse{to{transform:scale(1.04);opacity:0}}
+.tip{position:absolute;left:16px;right:16px;background:var(--s1);border-radius:22px;padding:16px;box-shadow:0 10px 30px #0007;transition:top .35s ease}
+.tip b{font-size:16px}.tip p{font-size:13px;color:var(--mut);line-height:1.5;margin:6px 0 12px}
+.tip div{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--mut)}
+.tip .btn{height:36px;padding:0 18px}
+</style>
+
+<aside class="side">
+  <h1><span class="logo"><svg class="ic"><use href="#code"/></svg></span>CodeMotion</h1>
+  <p>Tulis kode JavaScript, lihat jadi video. Mockup Android dengan Material 3.</p>
+  <div id="sideNav"></div>
+  <p style="margin-bottom:4px">Tema</p>
+  <div class="seg theme"></div>
+</aside>
+
+<main class="phone" id="app">
+  <div class="status"><span>18:55</span><span>5G ▮▮▮ 82%</span></div>
+  <header class="bar"><span class="logo"><svg class="ic"><use href="#code"/></svg></span><h2 id="pname">CodeMotion</h2>
+    <button class="ib flip" aria-label="Ganti tema"><svg class="ic"><use href="#sun"/></svg></button>
+    <button class="btn" id="renderBtn" style="height:38px;padding:0 16px"><svg class="ic s"><use href="#render"/></svg>Render</button></header>
+
+  <section class="screen on" id="s-home">
+    <div class="scroll">
+      <div class="hero">
+        <svg class="deco ic" viewBox="0 0 24 24"><use href="#wave"/></svg>
+        <h3>Dari kode jadi video</h3><p>Pilih engine, tulis atau upload kode, lalu lihat hasilnya.</p>
+        <button class="btn" id="newBtn" data-sheet="newSheet"><svg class="ic s"><use href="#plus"/></svg>Proyek baru</button>
+        <button class="btn tonal" data-act="upload" style="margin-top:8px"><svg class="ic s"><use href="#up"/></svg>Upload</button>
+      </div>
+      <div class="label">Daftar proyek <button class="danger" id="delAll">Hapus semua</button></div>
+      <div id="list"></div>
+    </div>
+  </section>
+
+  <section class="screen" id="s-editor">
+    <div class="tabs" id="tabs">
+      <button class="chip" data-engine="remotion"><svg class="ic s"><use href="#atom"/></svg>Remotion</button>
+      <button class="chip" data-engine="motion"><svg class="ic s"><use href="#wave"/></svg>Framer Motion</button>
+      <button class="chip" data-engine="canvas"><svg class="ic s"><use href="#shape"/></svg>Motion Canvas</button>
+      <button class="chip" data-engine="three"><svg class="ic"><use href="#chip"/></svg>Three.js</button>
+    </div>
+    <div class="tools"><span class="fname" id="fname"></span><button class="btn tonal" id="upBtn" data-act="upload"><svg class="ic s"><use href="#up"/></svg>Upload file</button><span id="extra" style="display:contents"></span></div>
+    <div class="editor" id="edbox"><div class="ln" id="ln"></div><div class="wrap"><pre id="hl" aria-hidden="true"></pre><textarea id="src" spellcheck="false" autocapitalize="off" wrap="off" aria-label="Editor kode"></textarea></div></div>
+    <div class="keys" id="keys"></div>
+    <div class="empty"><svg class="ic"><use href="#code"/></svg>Belum ada proyek.<button class="btn" data-sheet="newSheet">Proyek baru</button><button class="btn tonal" data-act="upload">Upload file kode</button></div>
+  </section>
+
+  <section class="screen" id="s-preview">
+    <div class="stage" id="stageBox"><canvas id="cv" aria-label="Preview video"></canvas><button class="ratio" id="ratio">9:16</button></div>
+    <div class="ctrl"><button class="ib" id="play" aria-label="Putar atau jeda"><svg class="ic"><use id="playIc" href="#pause"/></svg></button><input type="range" id="seek" min="0" max="149" value="0" aria-label="Posisi frame"><span id="fr">000/150</span></div>
+    <div class="track"><i style="flex:2">Masuk</i><i style="flex:4">Judul</i><i style="flex:2">Keluar</i></div>
+    <div class="empty"><svg class="ic"><use href="#play"/></svg>Belum ada yang bisa ditampilkan.<button class="btn" data-sheet="newSheet">Proyek baru</button></div>
+  </section>
+
+  <section class="screen" id="s-settings">
+    <div class="scroll">
+      <div class="label" style="margin-top:4px">Tampilan</div><div class="seg theme"></div>
+      <div class="label">Render</div>
+      <div class="card" style="padding:2px 4px">
+        <div class="row"><svg class="ic"><use href="#chip"/></svg><span class="t">Akselerasi perangkat keras<small>Encoder MediaCodec</small></span><button class="sw on" aria-label="Akselerasi"></button></div>
+        <div class="row"><svg class="ic"><use href="#bell"/></svg><span class="t">Notifikasi selesai<small>Saat render di latar belakang</small></span><button class="sw on" aria-label="Notifikasi"></button></div>
+        <div class="row"><svg class="ic"><use href="#folder"/></svg><span class="t">Folder ekspor<small>Movies/CodeMotion</small></span></div>
+      </div>
+      <div class="label">Bantuan</div>
+      <div class="card" style="padding:2px 4px">
+        <button class="row" data-act="welcome"><svg class="ic"><use href="#spark"/></svg><span class="t">Lihat halaman selamat datang<small>Penjelasan dan tur fitur</small></span></button>
+      </div>
+    </div>
+  </section>
+
+  <nav class="bottom" id="bottom"></nav>
+  <div class="gest"><i></i></div>
+
+  <div class="scrim" id="scrim"></div>
+  <div class="sheet" id="newSheet"><div class="grab"></div><h3 style="margin-bottom:10px">Proyek baru</h3>
+    <button class="row" data-new="remotion"><span class="badge"><svg class="ic"><use href="#atom"/></svg></span><span class="t">Remotion<small>Komponen React berbasis frame</small></span></button>
+    <button class="row" data-new="motion"><span class="badge"><svg class="ic"><use href="#wave"/></svg></span><span class="t">Framer Motion<small>Animasi deklaratif React</small></span></button>
+    <button class="row" data-new="canvas"><span class="badge"><svg class="ic"><use href="#shape"/></svg></span><span class="t">Motion Canvas<small>Scene TypeScript dengan generator</small></span></button>
+    <button class="row" data-new="three"><span class="badge"><svg class="ic"><use href="#chip"/></svg></span><span class="t">Three.js<small>Animasi 3D</small></span></button>
+  </div>
+  <div class="sheet" id="renderSheet" style="max-height:92%;overflow-y:auto"><div class="grab"></div><h3 id="rtitle">Render video</h3>
+    <div class="opt">Resolusi</div><div class="seg pick"><button>720p</button><button class="on">1080p</button><button>4K</button></div>
+    <div class="opt">Frame rate</div><div class="seg pick"><button>24</button><button class="on">30 fps</button><button>60</button></div>
+    <div class="opt">Format</div><div class="seg pick"><button class="on">MP4</button><button>WebM</button><button>GIF</button></div>
+    <div class="opt">Durasi</div><div class="seg pick"><button>3 dtk</button><button class="on">5 dtk</button><button>10 dtk</button><button>30 dtk</button></div>
+    <div class="ring" id="ring"><div id="pct">0%</div></div>
+    <p id="rinfo" style="text-align:center;color:var(--mut);font-size:13px;margin-bottom:12px">Siap dirender</p>
+    <button class="btn" id="go" style="width:100%">Mulai (simulasi)</button>
+  </div>
+
+  <div class="welcome" id="welcome">
+    <span class="logo"><svg class="ic"><use href="#code"/></svg></span>
+    <h2>Selamat datang di CodeMotion</h2>
+    <p>CodeMotion adalah aplikasi Android untuk membuat video dari kode JavaScript. Tulis atau upload kode, lihat preview-nya, lalu render jadi video.</p>
+    <div class="feat"><span class="badge"><svg class="ic"><use href="#code"/></svg></span><span>Editor kode<small>Remotion, Framer Motion, Motion Canvas</small></span></div>
+    <div class="feat"><span class="badge"><svg class="ic"><use href="#up"/></svg></span><span>Upload file<small>.js, .jsx, .ts, .tsx</small></span></div>
+    <div class="feat"><span class="badge"><svg class="ic"><use href="#play"/></svg></span><span>Preview terpisah<small>Putar dan geser per frame</small></span></div>
+    <div class="sp"></div>
+    <button class="btn" data-act="tour"><svg class="ic s"><use href="#spark"/></svg>Jelajahi fitur</button>
+    <button class="btn tonal" data-act="skip">Lewati</button>
+  </div>
+
+  <div class="tour" id="tour"><div class="spot" id="spot"></div>
+    <div class="tip" id="tip" role="dialog"><b id="tt1"></b><p id="tt2"></p><div><button data-act="skip">Lewati tur</button><span id="tn"></span><button class="btn" data-act="next" id="nx">Lanjut</button></div></div></div>
+
+  <div class="dlg" id="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dt"><div><h3 id="dt"></h3><p id="dm"></p><div class="acts"><button id="dno">Batal</button><button id="dyes">Iya</button></div></div></div>
+  <input type="file" id="file" accept=".js,.jsx,.ts,.tsx,.mjs,.txt" hidden>
+  <div class="toast" id="toast" role="status"></div>
+</main>
+<script>
+const $=id=>document.getElementById(id), $$=s=>[...document.querySelectorAll(s)];
+const SCREENS=[['home','Beranda','home'],['editor','Editor','code'],['preview','Preview','play'],['settings','Pengaturan','set']];
+const icon=(n,c='')=>`<svg class="ic ${c}"><use href="#${n}"/></svg>`;
+$('bottom').innerHTML=SCREENS.map(([id,l,i])=>`<button data-go="${id}"><span>${icon(i)}</span>${l}</button>`).join('');
+$('sideNav').innerHTML=SCREENS.map(([id,l,i])=>`<button class="nav" data-go="${id}">${icon(i)}${l}</button>`).join('');
+$$('.theme').forEach(e=>e.innerHTML=[['system','Sistem','phone'],['light','Terang','sun'],['dark','Gelap','moon']].map(([v,l,i])=>`<button data-mode="${v}">${icon(i,'s')}${l}</button>`).join(''));
+const CODE={
+remotion:`import {AbsoluteFill, useCurrentFrame,
+  spring} from "remotion";
+
+const title = "Halo CodeMotion";
+const accent = "#FF7A50";
+
+export const Intro = () => {
+  const frame = useCurrentFrame();
+  const scale = spring({frame, fps: 30});
+
+  return (
+    <AbsoluteFill className="center">
+      <h1 style={{color: accent,
+        transform: \`scale(\${scale})\`}}>
+        {title}
+      </h1>
+    </AbsoluteFill>
+  );
+};`,
+motion:`import {motion} from "framer-motion";
+
+const title = "Unduh Sekarang";
+const accent = "#3FD6C2";
+
+export default function Promo() {
+  return (
+    <motion.div
+      initial={{y: 80, opacity: 0}}
+      animate={{y: 0, opacity: 1}}
+      transition={{type: "spring"}}>
+      <h1 style={{color: accent}}>
+        {title}
+      </h1>
+    </motion.div>
+  );
+}`,
+canvas:`import {makeScene2D, Circle} from "@motion-canvas/2d";
+import {createRef} from "@motion-canvas/core";
+
+const title = "Binary Search";
+const accent = "#FFBE4D";
+
+export default makeScene2D(function* (view) {
+  const ring = createRef<Circle>();
+  view.add(<Circle ref={ring} size={0}
+    stroke={accent} lineWidth={8} />);
+
+  // lingkaran membesar dalam 1 detik
+  yield* ring().size(320, 1);
+});`};
+const ENG={remotion:'Remotion',motion:'Framer Motion',canvas:'Motion Canvas'};
+const mk=(id,name,engine)=>({id,name,engine,code:CODE[engine],wide:engine==='canvas',file:''});
+let projects=[mk(1,'Intro Channel','remotion'),mk(2,'Promo Aplikasi','motion'),mk(3,'Penjelasan Algoritma','canvas')];
+let cur=1,nextId=4,screen='home',mode='system',frame=0,playing=!matchMedia('(prefers-reduced-motion:reduce)').matches,engine='remotion',wide=false,title='',accent='#FF7A50';
+const P=()=>projects.find(p=>p.id===cur);
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function highlight(){
+  const v=$('src').value;
+  const re=/(\/\/.*)|("[^"\n]*"|'[^'\n]*'|`[^`]*`)|\b(import|from|export|default|const|let|return|function|yield)\b|\b(\d+(?:\.\d+)?)\b|([A-Za-z_]\w*)(?=\()/g;
+  let out='',last=0,m;
+  while((m=re.exec(v))){const c=m[1]?'cm':m[2]?'st':m[3]?'k':m[4]?'nu':'fn';out+=esc(v.slice(last,m.index))+`<span class="${c}">${esc(m[0])}</span>`;last=re.lastIndex}
+  $('hl').innerHTML=out+esc(v.slice(last))+'\n';
+  $('ln').textContent=v.split('\n').map((_,i)=>i+1).join('\n');
+  title=(v.match(/title\s*=\s*["']([^"'\n]*)/)||[])[1]??P()?.name??'';
+  accent=(v.match(/accent\s*=\s*["'](#[0-9a-fA-F]{6})/)||[])[1]||'#FF7A50';
+  sync();
+}
+function sync(){const t=$('src');$('hl').scrollTop=t.scrollTop;$('hl').scrollLeft=t.scrollLeft;$('ln').scrollTop=t.scrollTop}
+function bar(){$('pname').textContent={home:'CodeMotion',editor:P()?.name||'Editor',preview:'Preview',settings:'Pengaturan'}[screen]}
+function load(){
+  const p=P();
+  engine=p?.engine||'remotion';wide=!!p?.wide;frame=0;
+  $('src').value=p?.code||'';$('src').scrollTop=0;
+  $('fname').textContent=p?(p.file||`${ENG[p.engine]} · contoh bawaan`):'';
+  $$('.empty').forEach(e=>e.classList.toggle('on',!p));
+  $$('#tabs .chip').forEach(b=>b.classList.toggle('on',b.dataset.engine===p?.engine));
+  size();highlight();draw();bar();
+}
+function list(){
+  $('delAll').hidden=!projects.length;
+  $('list').innerHTML=projects.map((p,i)=>`<div class="proj" data-row="${p.id}"><button class="open" data-open="${p.id}"><span class="thumb g${i%4+1}">${icon('play')}</span><span class="t"><b>${esc(p.name)}</b><small>${ENG[p.engine]} · ${p.wide?'16:9':'9:16'} · 5 dtk</small></span></button><button class="ib" data-del="${p.id}" aria-label="Hapus proyek">${icon('trash')}</button></div>`).join('')||'<p style="text-align:center;color:var(--mut);padding:30px;font-size:14px">Belum ada proyek. Buat baru atau upload file kode.</p>';
+}
+function size(){const c=$('cv');c.width=wide?640:360;c.height=wide?360:640;$('ratio').textContent=wide?'16:9':'9:16'}
+const ease=x=>1-Math.pow(1-Math.min(1,Math.max(0,x)),3);
+function draw(){
+  const c=$('cv'),g=c.getContext('2d'),w=c.width,h=c.height,t=frame/30;
+  g.globalAlpha=1;g.fillStyle='#12141b';g.fillRect(0,0,w,h);
+  const fade=1-ease((frame-128)/20);
+  g.globalAlpha=fade*.18;g.fillStyle=accent;
+  for(let i=0;i<7;i++){g.beginPath();g.arc((i*137+frame*(1+i%3))%(w+80)-40,(i*211)%h,14+i*5,0,7);g.fill()}
+  g.globalAlpha=fade;g.save();g.translate(w/2,h/2);
+  let y=0;
+  if(engine==='remotion'){const s=1-Math.exp(-5*t)*Math.cos(9*t);g.scale(s,s)}
+  if(engine==='motion'){y=(1-ease(t))*110;g.globalAlpha=fade*ease(t*1.5);g.fillStyle='#ffffff14';g.beginPath();g.roundRect?g.roundRect(-150,y-90,300,180,28):g.rect(-150,y-90,300,180);g.fill()}
+  if(engine==='canvas'){g.strokeStyle=accent;g.lineWidth=8;g.beginPath();g.arc(0,0,Math.max(.1,150*ease(t)),-1.57,-1.57+6.284*ease(t/1.6));g.stroke()}
+  g.fillStyle=engine==='canvas'?'#fff':accent;g.textAlign='center';g.textBaseline='middle';
+  let fs=44;g.font=`800 ${fs}px Roboto,system-ui,sans-serif`;
+  const max=engine==='canvas'?270:310,tw=g.measureText(title).width;
+  if(tw>max)g.font=`800 ${fs*max/tw}px Roboto,system-ui,sans-serif`;
+  g.fillText(title,0,y);
+  g.fillStyle=accent;g.fillRect(-60*ease(t-.5),y+38,120*ease(t-.5),6);
+  g.restore();
+  $('seek').value=frame|0;$('fr').textContent=String(frame|0).padStart(3,'0')+'/150';
+}
+let prev=performance.now();
+function loop(now){const d=Math.min(.1,(now-prev)/1000);prev=now;if(screen==='preview'&&P()){if(playing)frame=(frame+d*30)%150;draw()}requestAnimationFrame(loop)}
+function go(s){screen=s;$$('.screen').forEach(e=>e.classList.toggle('on',e.id==='s-'+s));$$('#bottom [data-go],#sideNav [data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===s));sheet();bar();if(s==='editor')sync()}
+function sheet(id){$$('.sheet').forEach(e=>e.classList.toggle('on',e.id===id));$('scrim').classList.toggle('on',!!id)}
+let tmr;function toast(m){$('toast').textContent=m;$('toast').classList.add('on');clearTimeout(tmr);tmr=setTimeout(()=>$('toast').classList.remove('on'),2200)}
+const mq=matchMedia('(prefers-color-scheme:light)');
+function theme(m){mode=m;const t=m==='system'?(mq.matches?'light':'dark'):m;document.documentElement.dataset.theme=t;$$('[data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));$$('.flip use').forEach(u=>u.setAttribute('href',t==='dark'?'#sun':'#moon'))}
+mq.addEventListener('change',()=>theme(mode));
+
+let onYes;
+function ask(t,m,fn){$('dt').textContent=t;$('dm').textContent=m;onYes=fn;$('dlg').classList.add('on');$('dno').focus()}
+const closeDlg=()=>$('dlg').classList.remove('on');
+$('dno').onclick=closeDlg;
+$('dyes').onclick=()=>{closeDlg();onYes()};
+function remove(ids,msg){
+  ids.forEach(id=>document.querySelector(`[data-row="${id}"]`)?.classList.add('out'));
+  setTimeout(()=>{projects=projects.filter(p=>!ids.includes(p.id));if(!P())cur=projects[0]?.id??null;list();load();toast(msg)},250);
+}
+function add(p){projects.unshift(p);cur=p.id;list();load();go('editor')}
+
+$('file').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  if(!/\.(jsx?|tsx?|mjs|txt)$/i.test(f.name))return toast('Format harus .js, .jsx, .ts, .tsx, atau .txt');
+  if(f.size>200000)return toast('File terlalu besar (maksimal 200 KB)');
+  const text=await f.text();
+  const eng=/@motion-canvas/.test(text)?'canvas':/framer-motion|motion\/react/.test(text)?'motion':'remotion';
+  add({id:nextId++,name:f.name.replace(/\.\w+$/,''),engine:eng,code:text,wide:eng==='canvas',file:f.name});
+  toast(`${f.name} berhasil diupload`);
+};
+
+const STEPS=[
+ ['home','#newBtn','Proyek baru','Mulai dari contoh Remotion, Framer Motion, atau Motion Canvas.'],
+ ['home','#list','Daftar proyek','Buka proyek, atau hapus dengan konfirmasi Iya atau Batal.'],
+ ['editor','#upBtn','Upload file kode','Ambil file .js atau .ts dari perangkatmu.'],
+ ['editor','#edbox','Editor kode','Layar penuh khusus untuk menulis kode. Ubah title atau accent.'],
+ ['preview','#stageBox','Preview','Hasil animasi punya tab sendiri, bisa diputar dan digeser.'],
+ ['preview','#renderBtn','Render','Satu tombol di atas untuk mengekspor video.'],
+ ['home','#bottom','Navigasi','Beranda, Editor, Preview, dan Pengaturan.']];
+let step=-1;
+function place(){
+  if(step<0)return;
+  const ph=$('app'),o=ph.getBoundingClientRect(),el=document.querySelector(STEPS[step][1]),r=el.getBoundingClientRect();
+  const x=r.left-o.left-ph.clientLeft,y=r.top-o.top-ph.clientTop,H=ph.clientHeight,pad=4;
+  const h=Math.min(r.height,H-y-6);
+  Object.assign($('spot').style,{left:x-pad+'px',top:y-pad+'px',width:r.width+pad*2+'px',height:h+pad*2+'px'});
+  const th=$('tip').offsetHeight;
+  let top=y+h+18; if(top+th>H-8)top=y-th-18; if(top<8)top=H-th-90;
+  $('tip').style.top=top+'px';
+}
+function tour(i){
+  step=i;$('welcome').classList.remove('on');
+  if(i<0||i>=STEPS.length){step=-1;$('tour').classList.remove('on');go('home');return}
+  const [s,,t,d]=STEPS[i];go(s);
+  $('tt1').textContent=t;$('tt2').textContent=d;$('tn').textContent=`${i+1}/${STEPS.length}`;$('nx').textContent=i===STEPS.length-1?'Selesai':'Lanjut';
+  $('tour').classList.add('on');$$('.scroll').forEach(e=>e.scrollTop=0);
+  setTimeout(place,300);
+}
+addEventListener('resize',place);
+
+$('keys').innerHTML=['Tab','{ }','( )','< />','=>','"','=',';','#'].map(k=>`<button data-key="${k.replace(/"/g,'&quot;').replace(/</g,'&lt;')}">${k.replace('<','&lt;')}</button>`).join('');
+let job;
+function render(){
+  if(job)return;let n=0;$('go').textContent='Merender…';
+  job=setInterval(()=>{n=Math.min(100,n+2);$('ring').style.setProperty('--p',n+'%');$('pct').textContent=n+'%';$('rinfo').textContent=`Frame ${Math.round(n*1.5)} dari 150`;
+    if(n===100){clearInterval(job);job=null;$('go').textContent='Render ulang';$('rinfo').textContent='Simulasi selesai';toast('Simulasi render selesai')}},70);
+}
+document.addEventListener('click',e=>{
+  if(e.target.id==='scrim')sheet();
+  const b=e.target.closest('button');if(!b)return;
+  if(!b.classList.contains('sw')&&!b.classList.contains('ratio')){const r=b.getBoundingClientRect(),s=document.createElement('span'),d=Math.max(r.width,r.height)*2;s.className='rip';s.style.cssText=`width:${d}px;height:${d}px;left:${e.clientX-r.left-d/2}px;top:${e.clientY-r.top-d/2}px`;if(getComputedStyle(b).position==='static')b.style.position='relative';b.appendChild(s);setTimeout(()=>s.remove(),500)}
+  const d=b.dataset;
+  if(d.go)go(d.go);
+  if(d.sheet)sheet(d.sheet);
+  if(d.mode)theme(d.mode);
+  if(d.open){cur=+d.open;load();go('editor')}
+  if(d.new){const n=nextId++;add(mk(n,`${ENG[d.new]} ${n}`,d.new))}
+  if(d.del){const p=projects.find(x=>x.id===+d.del);ask('Hapus proyek?',`"${p.name}" akan dihapus. Tindakan ini tidak bisa dibatalkan.`,()=>remove([p.id],'Proyek dihapus'))}
+  if(b.id==='delAll')ask('Hapus semua proyek?',`${projects.length} proyek akan dihapus. Tindakan ini tidak bisa dibatalkan.`,()=>remove(projects.map(p=>p.id),'Semua proyek dihapus'));
+  if(d.engine){const p=P();if(p&&p.engine!==d.engine){const swap=()=>{p.engine=d.engine;p.code=CODE[d.engine];p.file='';p.wide=d.engine==='canvas';list();load()};p.code===CODE[p.engine]?swap():ask('Ganti engine?','Kode yang sudah diubah akan diganti dengan contoh baru.',swap)}}
+  if(d.key){const t=$('src'),ins={Tab:'  ','{ }':'{}','( )':'()'}[d.key]||d.key;t.setRangeText(ins,t.selectionStart,t.selectionEnd,'end');t.focus();t.dispatchEvent(new Event('input'))}
+  if(d.act==='upload')$('file').click();
+  if(d.act==='welcome')$('welcome').classList.add('on');
+  if(d.act==='tour')tour(0);
+  if(d.act==='next')tour(step+1);
+  if(d.act==='skip')tour(-1);
+  if(b.id==='renderBtn'){const p=P();if(!p)return toast('Buat atau upload proyek dulu');if(!job){$('ring').style.setProperty('--p','0%');$('pct').textContent='0%';$('rinfo').textContent='Siap dirender · 150 frame';$('go').textContent='Mulai (simulasi)';$('rtitle').textContent=`Render ${p.name}`}sheet('renderSheet')}
+  if(b.id==='go')render();
+  if(b.classList.contains('flip'))theme(document.documentElement.dataset.theme==='dark'?'light':'dark');
+  if(b.classList.contains('sw'))b.classList.toggle('on');
+  const pk=b.closest('.pick');if(pk)[...pk.children].forEach(x=>x.classList.toggle('on',x===b));
+});
+addEventListener('keydown',e=>{if(e.key==='Escape'){closeDlg();sheet()}});
+$('src').addEventListener('input',()=>{const p=P();if(p){p.code=$('src').value;highlight()}});
+$('src').addEventListener('scroll',sync);
+$('seek').oninput=e=>{frame=+e.target.value;playing=false;$('playIc').setAttribute('href','#play');draw()};
+$('play').onclick=()=>{playing=!playing;$('playIc').setAttribute('href',playing?'#pause':'#play')};
+$('ratio').onclick=()=>{const p=P();if(!p)return;p.wide=wide=!wide;size();draw();list()};
+
+function start(s){
+  const saved=s&&s.projects;
+  if(saved)({projects,cur,nextId}=s);
+  list();load();theme(s?.mode||'system');go(s?.screen||'home');
+  if(!saved)$('welcome').classList.add('on');
+  if(!playing)$('playIc').setAttribute('href','#play');
+  requestAnimationFrame(loop);
+}
+</script>
+<script src="bridge.js"></script>
+</body>
+</html>

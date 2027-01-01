@@ -1,0 +1,151 @@
+<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>html,body{margin:0;height:100%;background:#000}canvas{width:100%;height:100%;object-fit:contain}</style>
+<canvas id="c"></canvas><style>.center{align-items:center;justify-content:center;text-align:center}</style><div id="dom" style="position:absolute;left:0;top:0;z-index:-1;overflow:hidden"></div>
+<script>// jam virtual agar Framer Motion bisa dirender per frame
+let vt=null,queue=[];const realNow=performance.now.bind(performance),realRaf=window.requestAnimationFrame.bind(window);
+performance.now=()=>vt===null?realNow():vt;window.requestAnimationFrame=f=>vt===null?realRaf(f):queue.push(f);
+delete Element.prototype.animate;</script><script src="lib/react.production.min.js"></script><script src="lib/react-dom.production.min.js"></script><script src="lib/babel.min.js"></script><script src="lib/three.min.js"></script><script src="lib/html-to-image.js"></script><script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+let user={},cfg={},media={},pending=0,raf=0,wav=null;
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const interpolate=(v,[a,b],[c,d])=>c+(d-c)*clamp((v-a)/(b-a),0,1);
+const spring=t=>t<=0?0:1-Math.exp(-7*t)*Math.cos(12*t);
+const fail=m=>JSON.stringify({error:m});
+const out={};let jobs=0,chainP=Promise.resolve();
+function job(fn){const id=++jobs;chainP=chainP.then(fn).then(v=>out[id]=v,e=>out[id]='ERR:'+e.message);return String(id)}
+function take(id){const v=out[id];if(v===undefined)return '';delete out[id];return v}
+function holder(n){const c=document.createElement('canvas');c.width=c.height=400;const x=c.getContext('2d');
+  x.fillStyle='#777';x.fillRect(0,0,400,400);x.fillStyle='#fff';x.font='32px sans-serif';x.textAlign='center';x.fillText(n,200,210);return c}
+// ---- Remotion (subset kompatibel)
+const Frame=window.React?React.createContext(0):null;
+const useCurrentFrame=()=>React.useContext(Frame);
+const useVideoConfig=()=>({fps:cfg.fps,width:cfg.width,height:cfg.height,durationInFrames:cfg.fps*cfg.duration});
+const h2=(t,p,...c)=>React.createElement(t,p,...c);
+const AbsoluteFill=({style,children})=>h2('div',{style:{position:'absolute',inset:0,display:'flex',flexDirection:'column',...style}},children);
+function Sequence({from=0,durationInFrames=1e9,children}){const f=useCurrentFrame()-from;
+  return f<0||f>=durationInFrames?null:h2(Frame.Provider,{value:f},h2(AbsoluteFill,null,children))}
+const Img=p=>h2('img',p);
+function rInterpolate(v,i,o,opt={}){let k=0;while(k<i.length-2&&v>i[k+1])k++;let t=(v-i[k])/(i[k+1]-i[k]);
+  if(opt.extrapolateLeft==='clamp'&&v<i[0])t=0;if(opt.extrapolateRight==='clamp'&&v>i[i.length-1])t=1;
+  if(opt.easing)t=opt.easing(t);return o[k]+(o[k+1]-o[k])*t}
+function rSpring({frame,fps,delay=0,config={}}){const {damping=10,stiffness=100,mass=1}=config;let x=0,v=0;
+  for(let n=0;n<(frame-delay)*1000/fps;n++){v+=(-stiffness*(x-1)-damping*v)/mass/1000;x+=v/1000}return x}
+// ---- Framer Motion (subset, dihitung per frame)
+const DEF={x:0,y:0,scale:1,rotate:0,opacity:1},EASE={linear:t=>t,easeIn:t=>t*t*t,easeOut:t=>1-Math.pow(1-t,3),easeInOut:t=>t<.5?4*t*t*t:1-Math.pow(2-2*t,3)/2};
+const AnimatePresence=({children})=>children;
+const motion=new Proxy({},{get:(cache,tag)=>cache[tag]||(cache[tag]=function({initial,animate={},transition={},style,children,...rest}){
+  const t=useCurrentFrame()/cfg.fps,s={...style},from=initial||{},tf={};
+  for(const k of new Set([...Object.keys(from),...Object.keys(animate)])){
+    const tr={...transition,...transition[k]},to=animate[k]??from[k];
+    const keys=Array.isArray(to)?to:[from[k]??DEF[k]??to,to],u=Math.max(0,t-(tr.delay||0)),n=keys.length-1;
+    let p;
+    if(tr.type==='spring'&&n===1)p=rSpring({frame:u*cfg.fps,fps:cfg.fps,config:tr});
+    else{const c=u/(tr.duration||.6),reps=tr.repeat||0;let q=c<reps+1?c%1:1;
+      if(c<reps+1&&/reverse|mirror/.test(tr.repeatType)&&Math.floor(c)%2)q=1-q;p=(EASE[tr.ease]||EASE.easeInOut)(q)}
+    const i=tr.type==='spring'&&n===1?0:Math.min(n-1,Math.floor(p*n)),v=mix(keys[i],keys[i+1],p*n-i);
+    if(['x','y','scale','rotate'].includes(k))tf[k]=v;else s[k]=v}
+  s.transform='translate('+(tf.x||0)+'px,'+(tf.y||0)+'px) rotate('+(tf.rotate||0)+'deg) scale('+(tf.scale??1)+')';
+  return h2(tag,{...rest,style:s},children)})});
+// ---- Motion Canvas (subset kompatibel)
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+const mix=(a,b,t)=>typeof a==='number'?a+(b-a)*t:(/^#\w{6}$/.test(a)&&/^#\w{6}$/.test(b))?'#'+[1,3,5].map(i=>Math.round(mix(parseInt(a.substr(i,2),16),parseInt(b.substr(i,2),16),t)).toString(16).padStart(2,'0')).join(''):(t<1?a:b);
+class MCNode{constructor(p={}){this.kids=[];this.v={x:0,y:0,width:100,height:100,opacity:1,scale:1,rotation:0,fill:null,stroke:null,lineWidth:4,radius:0,fontSize:48,text:'',...p};
+    if(p.size!==undefined)this.v.width=this.v.height=p.size;
+    for(const k in this.v)if(!['ref','children','size'].includes(k))this[k]=(to,d)=>to===undefined?this.v[k]:d?this.tween(k,to,d):(this.v[k]=to,this);
+    this.size=(to,d)=>d?all(this.width(to,d),this.height(to,d)):(this.v.width=this.v.height=to,this);
+    if(p.ref)p.ref.node=this}
+  *tween(k,to,d){const a=this.v[k],n=Math.max(1,Math.round(d*cfg.fps));for(let i=1;i<=n;i++){this.v[k]=mix(a,to,ease(i/n));yield}}
+  add(c){this.kids.push(...[c].flat())}
+  paint(c){const p=this.v;c.save();c.translate(p.x,p.y);c.rotate(p.rotation*Math.PI/180);c.scale(p.scale,p.scale);c.globalAlpha*=p.opacity;c.fillStyle=p.fill;this.shape(c,p);this.kids.forEach(k=>k.paint(c));c.restore()}
+  shape(){}}
+class Rect extends MCNode{shape(c,p){c.beginPath();c.roundRect(-p.width/2,-p.height/2,p.width,p.height,p.radius);if(p.fill)c.fill();if(p.stroke){c.strokeStyle=p.stroke;c.lineWidth=p.lineWidth;c.stroke()}}}
+class Circle extends MCNode{shape(c,p){c.beginPath();c.ellipse(0,0,p.width/2,p.height/2,0,0,7);if(p.fill)c.fill();if(p.stroke){c.strokeStyle=p.stroke;c.lineWidth=p.lineWidth;c.stroke()}}}
+class Txt extends MCNode{shape(c,p){c.font='bold '+p.fontSize+'px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle=p.fill||'#fff';c.fillText(p.text,0,0)}}
+const h=(T,p)=>new T(p||{});
+const createRef=()=>{const r=()=>r.node;return r};
+function* all(...g){let live=g;while(live.length){live=live.filter(x=>!x.next().done);if(live.length)yield}}
+function* chain(...g){for(const x of g)yield*x}
+function* waitFor(s){for(let i=0;i<Math.round(s*cfg.fps);i++)yield}
+const makeScene2D=f=>f;
+// ---- pemilihan engine
+let engine='canvas',root=null,gen=null,view=null,at=-1,three=null;
+const NAMES=['interpolate','spring','clamp','React','useCurrentFrame','useVideoConfig','AbsoluteFill','Sequence','Img','motion','AnimatePresence','THREE','makeScene2D','Rect','Circle','Txt','createRef','all','chain','waitFor','h','media'];
+function detect(c){return /makeScene2D/.test(c)?'motioncanvas':/useCurrentFrame|AbsoluteFill/.test(c)?'remotion':/<motion\./.test(c)?'framer':/THREE\./.test(c)?'three':'canvas'}
+function compile(code,kind){
+  let main=null;const def=/export\s+default\s+(?:function\s+|class\s+)?([A-Za-z_]\w*)/.exec(code),ex=[...code.matchAll(/export\s+(?:const|function)\s+([A-Z]\w*)/g)];
+  if(def&&def[1]!=='makeScene2D')main=def[1];else if(ex.length)main=ex[ex.length-1][1];
+  let src=code.replace(/^[ \t]*import\s[\s\S]*?['"][^'"\n]*['"];?/gm,m=>m.replace(/[^\n]/g,''))
+    .replace(/export\s+default\s+makeScene2D/,'const __scene=makeScene2D').replace(/export\s+default\s+[A-Za-z_]\w*\s*;/g,'').replace(/export\s+(default\s+)?/g,'');
+  const react=kind==='motioncanvas'?['react',{pragma:'h'}]:['react',{}];
+  src=Babel.transform(src,{filename:'video.tsx',retainLines:true,presets:[['typescript',{isTSX:true,allExtensions:true,onlyRemoveTypeImports:true}],react]}).code;
+  const pick=n=>'typeof '+n+'!="undefined"?'+n+':null';
+  const tail='\n;return {config:('+pick('config')+')||{},props:('+pick('props')+')||{},render:'+pick('render')+',setup:'+pick('setup')+',animate:'+pick('animate')+',scene:'+pick('__scene')+',main:'+(main?pick(main):pick('Scene'))+'}';
+  const rem=kind==='remotion';
+  return new Function(...NAMES,'{'+src+tail+'}')(rem?rInterpolate:interpolate,rem?rSpring:spring,clamp,window.React,useCurrentFrame,useVideoConfig,AbsoluteFill,Sequence,Img,motion,AnimatePresence,window.THREE,makeScene2D,Rect,Circle,Txt,createRef,all,chain,waitFor,h,media)
+}
+function reset(){at=-1;gen=null;vt=null;queue=[];if(root){root.unmount();root=null}if(three){three.renderer.dispose();three.renderer.forceContextLoss();three=null}}
+function setup(c){reset();cfg=c;cv.width=c.width;cv.height=c.height;return 'ok'}
+function setMedia(n,url){pending++;const i=new Image();i.onload=()=>{media[n]=i;pending--};i.onerror=()=>pending--;i.src=url;return 'ok'}
+const srcs=()=>Object.fromEntries((user.props.media||[]).map(n=>[n,media[n]?media[n].src:holder(n).toDataURL()]));
+async function draw(f){
+  const W=cv.width,H=cv.height,all_={...user.ph,...media};
+  ctx.save();ctx.clearRect(0,0,W,H);
+  if(engine==='canvas')user.render(ctx,{frame:f,time:f/cfg.fps,fps:cfg.fps,width:W,height:H,progress:f/(cfg.fps*cfg.duration),media:all_,props:user.props});
+  else if(engine==='three'){
+    if(!three){const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setPixelRatio(1);renderer.setSize(W,H,false);
+      three={renderer,scene:new THREE.Scene(),camera:new THREE.PerspectiveCamera(50,W/H,.1,1000),THREE,width:W,height:H,media:all_};three.camera.position.z=5;user.setup(three)}
+    user.animate&&user.animate({...three,frame:f,time:f/cfg.fps,progress:f/(cfg.fps*cfg.duration)});
+    three.renderer.render(three.scene,three.camera);ctx.drawImage(three.renderer.domElement,0,0,W,H)}
+  else if(engine==='motioncanvas'){
+    if(!gen||f<at){view=new MCNode({fill:'#000000'});gen=user.scene(view);at=-1}
+    while(at<f){gen.next();at++}
+    ctx.fillStyle=view.v.fill;ctx.fillRect(0,0,W,H);ctx.translate(W/2,H/2);view.kids.forEach(k=>k.paint(ctx))}
+  else{
+    const host=document.getElementById('dom');host.style.width=W+'px';host.style.height=H+'px';
+    const framer=false;
+    if(framer&&(f<at||!root)){reset();vt=1000}
+    if(!root)root=ReactDOM.createRoot(host);
+    if(!framer||at<0)ReactDOM.flushSync(()=>root.render(h2(Frame.Provider,{value:f},h2(user.main,{media:srcs(),...(user.props||{})}))));
+    if(framer){const target=1000+f*1000/cfg.fps;await new Promise(r=>setTimeout(r,at<0?30:0));
+      do{vt=Math.min(target,vt+16);const q=queue;queue=[];q.forEach(c=>c(vt));await null;await null}while(vt<target);at=f}
+    const keep=vt;vt=null;const shot=await htmlToImage.toCanvas(host,{width:W,height:H,pixelRatio:1,skipFonts:true,style:{zIndex:'0',position:'static'}});vt=keep;ctx.drawImage(shot,0,0,W,H)}
+  ctx.restore()
+}
+const pv=document.createElement('canvas');
+const frame=f=>job(async()=>{await draw(f);return cv.toDataURL('image/jpeg',0.95)});
+const thumb=f=>job(async()=>{await draw(f);const s=Math.min(1,480/Math.max(cv.width,cv.height));pv.width=Math.round(cv.width*s);pv.height=Math.round(cv.height*s);
+  pv.getContext('2d').drawImage(cv,0,0,pv.width,pv.height);return pv.toDataURL('image/jpeg',0.7)});
+const load=code=>job(async()=>{
+  try{
+    const kind=detect(code),u=compile(code,kind);
+    const need={canvas:u.render,three:u.setup,motioncanvas:u.scene,remotion:u.main,framer:u.main}[kind];
+    if(!need)return fail({canvas:'Fungsi render(ctx, info) tidak ditemukan',three:'Fungsi setup({scene,camera}) tidak ditemukan',motioncanvas:'export default makeScene2D(...) tidak ditemukan',remotion:'Komponen (export) tidak ditemukan',framer:'Komponen (export) tidak ditemukan'}[kind]);
+    const names=u.props.media||[],list=u.props.soundEffects||[];
+    if(!Array.isArray(names)||!Array.isArray(list))return fail('props.media dan props.soundEffects harus berupa array');
+    u.ph=Object.fromEntries(names.map(n=>[n,holder(n)]));
+    user=u;engine=kind;setup(Object.assign({width:720,height:1280,fps:30,duration:5},u.config));await draw(0);
+    return JSON.stringify({config:u.config,props:u.props,warnings:list.filter(e=>!FX[e.type]).map(e=>'Efek "'+e.type+'" tidak dikenal').join('\n')})
+  }catch(e){return fail(e.message)}
+});
+function stop(){return 'ok'}
+// Sound effect sintesis: {type, at (detik), volume}
+const FX={beep:['sine',880,880,.2],click:['square',1500,900,.04],pop:['sine',300,900,.1],
+  boom:['sine',140,35,.8],coin:['square',988,1319,.3],whoosh:['noise',300,4000,.6]};
+function sfx(){wav=null;const list=user.props.soundEffects||[];if(!list.length)return 'none';
+  const ac=new OfflineAudioContext(1,Math.ceil(44100*cfg.duration),44100);
+  for(const e of list){const [type,a,b,d]=FX[e.type]||FX.beep,t=e.at||0,g=ac.createGain();
+    g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(e.volume??.5,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+d);g.connect(ac.destination);
+    let src,param;
+    if(type==='noise'){src=ac.createBufferSource();const buf=ac.createBuffer(1,44100,44100),x=buf.getChannelData(0);
+      for(let i=0;i<x.length;i++)x[i]=Math.random()*2-1;src.buffer=buf;
+      const fl=ac.createBiquadFilter();fl.type='bandpass';src.connect(fl);fl.connect(g);param=fl.frequency}
+    else{src=ac.createOscillator();src.type=type;src.connect(g);param=src.frequency}
+    param.setValueAtTime(a,t);param.exponentialRampToValueAtTime(b,t+d);src.start(t);src.stop(t+d)}
+  ac.startRendering().then(r=>{const x=r.getChannelData(0),n=x.length,v=new DataView(new ArrayBuffer(44+n*2));
+    const s=(o,t)=>[...t].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+    s(0,'RIFF');v.setUint32(4,36+n*2,true);s(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+    v.setUint32(24,44100,true);v.setUint32(28,88200,true);v.setUint16(32,2,true);v.setUint16(34,16,true);s(36,'data');v.setUint32(40,n*2,true);
+    for(let i=0;i<n;i++)v.setInt16(44+i*2,clamp(x[i],-1,1)*32767,true);
+    const u=new Uint8Array(v.buffer);let bin='';for(let i=0;i<u.length;i+=32768)bin+=String.fromCharCode(...u.subarray(i,i+32768));wav=btoa(bin)});
+  return 'wait'}
+</script>
