@@ -69,19 +69,22 @@ function* waitFor(s){for(let i=0;i<Math.round(s*cfg.fps);i++)yield}
 const makeScene2D=f=>f;
 // ---- pemilihan engine
 let engine='canvas',root=null,gen=null,view=null,at=-1,three=null;
-const NAMES=['interpolate','spring','clamp','React','useCurrentFrame','useVideoConfig','AbsoluteFill','Sequence','Img','motion','AnimatePresence','THREE','makeScene2D','Rect','Circle','Txt','createRef','all','chain','waitFor','h','media'];
+const NAMES=['interpolate','spring','clamp','React','useCurrentFrame','useVideoConfig','AbsoluteFill','Sequence','Img','motion','AnimatePresence','THREE','makeScene2D','Rect','Circle','Txt','createRef','all','chain','waitFor','__h','media','registerRoot','Composition','staticFile'];
 function detect(c){return /makeScene2D/.test(c)?'motioncanvas':/useCurrentFrame|AbsoluteFill/.test(c)?'remotion':/<motion\./.test(c)?'framer':/THREE\./.test(c)?'three':'canvas'}
-function compile(code,kind){
+let captured=null;const Composition=()=>null;
+const findComp=e=>!e||!e.props?null:e.props.component?e.props:[].concat(e.props.children||[]).map(findComp).find(Boolean);
+const registerRoot=Root=>{captured=findComp(Root({}))};
+function compile(code,kind){captured=null;
   let main=null;const def=/export\s+default\s+(?:function\s+|class\s+)?([A-Za-z_]\w*)/.exec(code),ex=[...code.matchAll(/export\s+(?:const|function)\s+([A-Z]\w*)/g)];
   if(def&&def[1]!=='makeScene2D')main=def[1];else if(ex.length)main=ex[ex.length-1][1];
   let src=code.replace(/^[ \t]*import\s[\s\S]*?['"][^'"\n]*['"];?/gm,m=>m.replace(/[^\n]/g,''))
     .replace(/export\s+default\s+makeScene2D/,'const __scene=makeScene2D').replace(/export\s+default\s+[A-Za-z_]\w*\s*;/g,'').replace(/export\s+(default\s+)?/g,'');
-  const react=kind==='motioncanvas'?['react',{pragma:'h'}]:['react',{}];
+  const react=kind==='motioncanvas'?['react',{pragma:'__h'}]:['react',{}];
   src=Babel.transform(src,{filename:'video.tsx',retainLines:true,presets:[['typescript',{isTSX:true,allExtensions:true,onlyRemoveTypeImports:true}],react]}).code;
   const pick=n=>'typeof '+n+'!="undefined"?'+n+':null';
   const tail='\n;return {config:('+pick('config')+')||{},props:('+pick('props')+')||{},render:'+pick('render')+',setup:'+pick('setup')+',animate:'+pick('animate')+',scene:'+pick('__scene')+',main:'+(main?pick(main):pick('Scene'))+'}';
   const rem=kind==='remotion';
-  return new Function(...NAMES,'{'+src+tail+'}')(rem?rInterpolate:interpolate,rem?rSpring:spring,clamp,window.React,useCurrentFrame,useVideoConfig,AbsoluteFill,Sequence,Img,motion,AnimatePresence,window.THREE,makeScene2D,Rect,Circle,Txt,createRef,all,chain,waitFor,h,media)
+  return new Function(...NAMES,'{'+src+tail+'}')(rem?rInterpolate:interpolate,rem?rSpring:spring,clamp,window.React,useCurrentFrame,useVideoConfig,AbsoluteFill,Sequence,Img,motion,AnimatePresence,window.THREE,makeScene2D,Rect,Circle,Txt,createRef,all,chain,waitFor,h,media,registerRoot,Composition,p=>p)
 }
 function reset(){at=-1;gen=null;vt=null;queue=[];if(root){root.unmount();root=null}if(three){three.renderer.dispose();three.renderer.forceContextLoss();three=null}}
 function setup(c){reset();cfg=c;cv.width=c.width;cv.height=c.height;return 'ok'}
@@ -105,20 +108,24 @@ async function draw(f){
     const framer=false;
     if(framer&&(f<at||!root)){reset();vt=1000}
     if(!root)root=ReactDOM.createRoot(host);
-    if(!framer||at<0)ReactDOM.flushSync(()=>root.render(h2(Frame.Provider,{value:f},h2(user.main,{...user.props,media:srcs()}))));
+    if(!framer||at<0)ReactDOM.flushSync(()=>root.render(h2(Frame.Provider,{value:f},h2(user.main,{width:W,height:H,...user.props,media:srcs(),...Object.fromEntries((user.imgKeys||[]).filter(k=>media[k]).map(k=>[k,media[k].src]))}))));
     if(framer){const target=1000+f*1000/cfg.fps;await new Promise(r=>setTimeout(r,at<0?30:0));
       do{vt=Math.min(target,vt+16);const q=queue;queue=[];q.forEach(c=>c(vt));await null;await null}while(vt<target);at=f}
     const keep=vt;vt=null;const shot=await htmlToImage.toCanvas(host,{width:W,height:H,pixelRatio:1,skipFonts:true,style:{zIndex:'0',position:'static'}});vt=keep;ctx.drawImage(shot,0,0,W,H)}
   ctx.restore()
 }
 const pv=document.createElement('canvas');
+function peek(){const s=240/Math.max(cv.width,cv.height);pv.width=Math.round(cv.width*s);pv.height=Math.round(cv.height*s);pv.getContext('2d').drawImage(cv,0,0,pv.width,pv.height);return pv.toDataURL('image/jpeg',0.6)}
 const frame=f=>job(async()=>{await draw(f);return cv.toDataURL('image/jpeg',0.95)});
 const thumb=f=>job(async()=>{await draw(f);const s=Math.min(1,480/Math.max(cv.width,cv.height));pv.width=Math.round(cv.width*s);pv.height=Math.round(cv.height*s);
   pv.getContext('2d').drawImage(cv,0,0,pv.width,pv.height);return pv.toDataURL('image/jpeg',0.7)});
-const ASPECT={"9:16":[720,1280],"16:9":[1280,720],"1:1":[1080,1080],"4:3":[960,720]};
+const ASPECT={"9:16":[720,1280],"16:9":[1280,720],"1:1":[1080,1080],"4:3":[960,720],"3:4":[720,960],"4:5":[864,1080],"21:9":[1680,720]};
 const load=(code,aspect,over)=>job(async()=>{
   try{
     const kind=detect(code),u=compile(code,kind);
+    if(captured){const c=captured;u.main=c.component;u.config={width:c.width,height:c.height,fps:c.fps,duration:c.durationInFrames/c.fps};u.props={...c.defaultProps}}
+    u.imgKeys=Object.keys(u.props).filter(k=>/logo|gambar|image|foto/i.test(k)&&typeof u.props[k]==='string');
+    if(u.imgKeys.length)u.props.media=u.imgKeys;
     const need={canvas:u.render,three:u.setup,motioncanvas:u.scene,remotion:u.main,framer:u.main}[kind];
     if(!need)return fail({canvas:'Fungsi render(ctx, info) tidak ditemukan',three:'Fungsi setup({scene,camera}) tidak ditemukan',motioncanvas:'export default makeScene2D(...) tidak ditemukan',remotion:'Komponen (export) tidak ditemukan',framer:'Komponen (export) tidak ditemukan'}[kind]);
     const size=ASPECT[aspect||u.config.aspect];if(size)[u.config.width,u.config.height]=size;

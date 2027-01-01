@@ -83,7 +83,7 @@ class MainActivity : ComponentActivity() {
 
   private fun cfgOf(o: JSONObject, c: JSONObject): Cfg {
     fun n(k: String, max: Int) = c.optInt(k, o.getInt(k)).coerceIn(1, max)
-    return Cfg(n("width", 3840) / 2 * 2, n("height", 3840) / 2 * 2, n("fps", 60), n("duration", 300))
+    return Cfg(n("width", 3840) / 2 * 2, n("height", 3840) / 2 * 2, n("fps", 60), n("duration", 300), o.optInt("crf", 23))
   }
 
   private fun handle(id: Int, cmd: String, a: JSONObject) {
@@ -140,7 +140,7 @@ class MainActivity : ComponentActivity() {
     window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     try {
       Notif.start(this)
-      render(this, engine, c, audio?.let { Uri.fromFile(it) }, format, a.getBoolean("hw"), a.getInt("scale")) {
+      render(this, engine, c, audio?.let { Uri.fromFile(it) }, format, a.getBoolean("hw"), a.getInt("scale"), a.getBoolean("peek"), { ui.evaluateJavascript("showPeek(${JSONObject.quote(it)})", null) }) {
         Notif.update(this, it); ui.evaluateJavascript("progress(${JSONObject.quote(it)})", null)
       }
       if (a.getBoolean("notify")) Notif.done(this, "Render selesai", null)

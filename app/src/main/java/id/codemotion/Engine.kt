@@ -29,7 +29,7 @@ suspend fun WebView.js(script: String): String = suspendCancellableCoroutine { c
   evaluateJavascript(script) { r -> c.resume((JSONTokener(r).nextValue() as? String) ?: "") }
 }
 
-suspend fun render(ctx: Context, web: WebView, cfg: Cfg, audio: Uri?, format: String, hw: Boolean, scale: Int, progress: (String) -> Unit): Uri {
+suspend fun render(ctx: Context, web: WebView, cfg: Cfg, audio: Uri?, format: String, hw: Boolean, scale: Int, peek: Boolean, onPeek: (String) -> Unit, progress: (String) -> Unit): Uri {
   val dir = File(ctx.cacheDir, "job").apply { deleteRecursively(); mkdirs() }
   try {
     web.js("stop()"); web.js("setup(${cfg.json()})")
@@ -39,6 +39,7 @@ suspend fun render(ctx: Context, web: WebView, cfg: Cfg, audio: Uri?, format: St
       if (!data.startsWith("data:")) error(data.ifEmpty { "Frame gagal dibuat" })
       withContext(Dispatchers.IO) { File(dir, "f%05d.jpg".format(i)).writeBytes(Base64.decode(data.substringAfter(','), Base64.DEFAULT)) }
       progress("Frame ${i + 1}/$total")
+      if (peek && i % cfg.fps == 0) onPeek(web.js("peek()"))
     }
     val tracks = mutableListOf<File>()
     if (web.js("sfx()") == "wait") {
@@ -65,12 +66,12 @@ suspend fun render(ctx: Context, web: WebView, cfg: Cfg, audio: Uri?, format: St
       a += listOf("-t", "${cfg.duration}", out.path)
       return a.toTypedArray()
     }
-    val soft = if (ext == "webm") listOf("-c:v", "libvpx-vp9", "-b:v", "0", "-crf", "32", "-deadline", "realtime", "-cpu-used", "5", "-pix_fmt", "yuv420p")
+    val soft = if (ext == "webm") listOf("-c:v", "libvpx-vp9", "-b:v", "0", "-crf", "${cfg.crf + 9}", "-deadline", "realtime", "-cpu-used", "5", "-pix_fmt", "yuv420p")
       else listOf("-c:v", "libx264", "-preset", "veryfast", "-crf", "${cfg.crf}", "-pix_fmt", "yuv420p")
 
     return withContext(Dispatchers.IO) {
       ensureActive()
-      var s = FFmpegKit.executeWithArguments(args(if (hw && ext == "mp4") listOf("-c:v", "h264_mediacodec", "-b:v", "${cfg.width * cfg.height * cfg.fps / 8}", "-pix_fmt", "yuv420p") else soft))
+      var s = FFmpegKit.executeWithArguments(args(if (hw && ext == "mp4") listOf("-c:v", "h264_mediacodec", "-b:v", "${(cfg.width * cfg.height * cfg.fps / 8 * Math.pow(2.0, (23 - cfg.crf) / 6.0)).toInt()}", "-pix_fmt", "yuv420p") else soft))
       ensureActive()
       if (!ReturnCode.isSuccess(s.returnCode) && hw) s = FFmpegKit.executeWithArguments(args(soft))
       ensureActive()

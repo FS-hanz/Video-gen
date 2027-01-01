@@ -1,14 +1,14 @@
-CODE.remotion=String.raw`const config = { aspect: "9:16", fps: 30, duration: 7 };
-const props = { channel: "Dapur Rani", slogan: "Resep baru tiap Jumat", tombol: "SUBSCRIBE", warna: "#ff2d55", media: ["logo"],
-  soundEffects: [{ type: "whoosh", at: 0.1 }, { type: "pop", at: 1.6 }, { type: "click", at: 4 }, { type: "coin", at: 4.2 }] };
-export const Intro = ({ media }) => {
+CODE.remotion=String.raw`import React from "react";
+import { AbsoluteFill, Composition, Img, interpolate, registerRoot, spring, useCurrentFrame, useVideoConfig } from "remotion";
+
+export const Intro = ({ channel, slogan, tombol, warna, logo }) => {
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
   const k = Math.min(width, height) / 720;
-  const pop = d => spring({ frame: frame - d, fps, config: { damping: 11 } });
+  const pop = (d) => spring({ frame: frame - d, fps, config: { damping: 11 } });
+  const move = (a, b) => interpolate(frame, [80, 118], [a, b], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const at = (x, y, w, h) => ({ position: "absolute", left: "50%", top: "50%", width: w, height: h, marginLeft: x - w / 2, marginTop: y - h / 2 });
   const clicked = frame > 120;
-  const box = { position: "absolute", left: "50%", top: "50%" };
-  const at = (x, y, w, h) => ({ ...box, width: w, height: h, marginLeft: x - w / 2, marginTop: y - h / 2 });
   return (
     <AbsoluteFill style={{ background: "radial-gradient(circle,#3a0ca3,#0b0221)", fontFamily: "sans-serif", textAlign: "center" }}>
       <div style={{ position: "absolute", width: "100%", height: "100%", transform: "scale(" + k + ")" }}>
@@ -16,37 +16,46 @@ export const Intro = ({ media }) => {
           const a = i * 0.262 + frame / 90, r = 250 + 60 * Math.sin(frame / 15 + i);
           return <div key={i} style={{ ...at(Math.cos(a) * r, Math.sin(a) * r - 140, 18, 18), borderRadius: 9, background: ["#ffd60a", "#4cc9f0", "#f72585"][i % 3] }} />;
         })}
-        <div style={{ ...at(0, -140, 300, 300), borderRadius: 150, border: "12px solid #fff", overflow: "hidden", background: props.warna, transform: "scale(" + pop(5) + ") rotate(" + (1 - pop(5)) * -180 + "deg)" }}>
-          <Img src={media.logo} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+        <div style={{ ...at(0, -140, 300, 300), borderRadius: 150, border: "12px solid #fff", overflow: "hidden", background: warna, transform: "scale(" + pop(5) + ")" }}>
+          {logo ? <Img src={logo} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <div style={{ fontSize: 150, lineHeight: "276px", color: "#fff" }}>{channel.slice(0, 1)}</div>}
         </div>
-        <div style={{ ...at(0, 110, 700, 90), fontSize: 72, fontWeight: 900, color: "#fff", transform: "translateY(" + (1 - pop(25)) * 200 + "px)", opacity: Math.min(1, pop(25)) }}>{props.channel}</div>
-        <div style={{ ...at(0, 190, 700, 50), fontSize: 34, color: "#4cc9f0", opacity: interpolate(frame, [40, 60], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) }}>{props.slogan}</div>
-        <div style={{ ...at(0, 320, 380, 110), lineHeight: "110px", borderRadius: 60, fontSize: 42, fontWeight: 800, background: clicked ? "#6c757d" : props.warna, color: "#fff", transform: "scale(" + pop(48) * (frame > 118 && frame < 126 ? 0.9 : 1) + ")" }}>{clicked ? "✓ DIIKUTI" : props.tombol}</div>
-        <div style={{ ...at(interpolate(frame, [80, 118], [420, 90], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }), interpolate(frame, [80, 118], [620, 350], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }), 90, 90), fontSize: 80 }}>👆</div>
+        <div style={{ ...at(0, 110, 700, 90), fontSize: 72, fontWeight: 900, color: "#fff", opacity: Math.min(1, pop(25)), transform: "translateY(" + (1 - pop(25)) * 200 + "px)" }}>{channel}</div>
+        <div style={{ ...at(0, 190, 700, 50), fontSize: 34, color: "#4cc9f0" }}>{slogan}</div>
+        <div style={{ ...at(0, 320, 380, 110), lineHeight: "110px", borderRadius: 60, fontSize: 42, fontWeight: 800, color: "#fff", background: clicked ? "#6c757d" : warna, transform: "scale(" + pop(48) + ")" }}>{clicked ? "✓ DIIKUTI" : tombol}</div>
+        <div style={{ ...at(move(420, 90), move(620, 350), 90, 90), fontSize: 80 }}>👆</div>
       </div>
     </AbsoluteFill>
   );
-};`;
-CODE.motion=String.raw`const config = { aspect: "9:16", fps: 30, duration: 7 };
-const props = { aplikasi: "DompetKu", judul: "Atur uang tanpa pusing", ajakan: "Unduh gratis", warna: "#0fa37f", menu: ["Makan", "Transport", "Tabungan"],
-  soundEffects: [{ type: "whoosh", at: 0.2 }, { type: "pop", at: 1.6 }, { type: "pop", at: 2.1 }, { type: "pop", at: 2.6 }, { type: "coin", at: 4 }] };
-export default function Promo() {
-  const { width, height } = useVideoConfig();
+};
+
+export const RemotionRoot = () => (
+  <Composition id="CodeMotion" component={Intro} durationInFrames={210} fps={30} width={720} height={1280}
+    defaultProps={{ channel: "Dapur Rani", slogan: "Resep baru tiap Jumat", tombol: "SUBSCRIBE", warna: "#ff2d55", logo: "",
+      soundEffects: [{ type: "whoosh", at: 0.1 }, { type: "pop", at: 1.6 }, { type: "click", at: 4 }, { type: "coin", at: 4.2 }] }} />
+);
+
+registerRoot(RemotionRoot);`;
+CODE.motion=String.raw`import { motion } from "framer-motion";
+
+export const config = { aspect: "9:16", fps: 30, duration: 7 };
+export const props = { aplikasi: "DompetKu", judul: "Atur uang tanpa pusing", ajakan: "Unduh gratis", warna: "#0fa37f", menu: ["Makan", "Transport", "Tabungan"],
+  soundEffects: [{ type: "whoosh", at: 0.2 }, { type: "pop", at: 1.6 }, { type: "coin", at: 4 }] };
+
+export default function Promo({ width = 720, height = 1280 }) {
   const k = Math.min(width / 720, height / 1280);
   const abs = (left, top, w, h) => ({ position: "absolute", left, top, width: w, height: h });
   return (
-    <div style={{ width: "100%", height: "100%", background: "linear-gradient(170deg,#fff8e7,#ffd6a5)", overflow: "hidden", fontFamily: "sans-serif", position: "relative" }}>
-      <div style={{ position: "absolute", left: (width - 720) / 2, top: (height - 1280) / 2, width: 720, height: 1280, transform: "scale(" + k + ")" }}>
+    <div style={{ width, height, position: "relative", overflow: "hidden", background: "linear-gradient(170deg,#fff8e7,#ffd6a5)", fontFamily: "sans-serif" }}>
+      <div style={{ ...abs((width - 720) / 2, (height - 1280) / 2, 720, 1280), transform: "scale(" + k + ")" }}>
         <motion.h1 style={{ ...abs(40, 40, 640, 150), margin: 0, textAlign: "center", fontSize: 58, color: "#33272a" }} initial={{ y: -200 }} animate={{ y: 0 }} transition={{ type: "spring" }}>{props.judul}</motion.h1>
         <motion.div style={{ ...abs(150, 220, 420, 850), borderRadius: 60, background: "#1f1b24" }} initial={{ y: 1100, rotate: 12 }} animate={{ y: 0, rotate: 0 }} transition={{ type: "spring", delay: 0.2, damping: 14 }}>
           <div style={{ ...abs(16, 16, 388, 818), borderRadius: 46, background: "#fff" }}>
-            <div style={{ ...abs(24, 40, 340, 220), borderRadius: 32, background: props.warna, color: "#fff", textAlign: "center", paddingTop: 36 }}>
+            <div style={{ ...abs(24, 40, 340, 180), paddingTop: 40, borderRadius: 32, background: props.warna, color: "#fff", textAlign: "center" }}>
               <div style={{ fontSize: 30 }}>{props.aplikasi}</div><div style={{ fontSize: 56, fontWeight: 800 }}>Rp2,4 jt</div>
             </div>
             {props.menu.map((m, i) => (
               <motion.div key={m} style={{ ...abs(24, 290 + i * 150, 340, 128), borderRadius: 28, background: "#f1f3f5" }} initial={{ x: 400, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ type: "spring", delay: 1.6 + i * 0.5, damping: 15 }}>
                 <div style={{ ...abs(20, 18, 300, 40), fontSize: 30, color: "#333" }}>{m}</div>
-                <div style={{ ...abs(20, 78, 300, 22), borderRadius: 11, background: "#dee2e6" }} />
                 <motion.div style={{ ...abs(20, 78, 0, 22), borderRadius: 11, background: ["#ff6b6b", "#4dabf7", "#fcc419"][i % 3] }} animate={{ width: [0, 260 - i * 55] }} transition={{ delay: 2.2 + i * 0.5, duration: 1.2 }} />
               </motion.div>
             ))}
@@ -57,23 +66,28 @@ export default function Promo() {
     </div>
   );
 }`;
-CODE.canvas=String.raw`const config = { aspect: "16:9", fps: 30, duration: 11 };
-const props = { judul: "Bubble Sort", angka: [50, 20, 80, 35, 65, 10], warna: "#5e81f4",
+CODE.canvas=String.raw`import { makeScene2D, Rect, Txt } from "@motion-canvas/2d";
+import { all, waitFor } from "@motion-canvas/core";
+
+export const config = { aspect: "16:9", fps: 30, duration: 11 };
+export const props = { judul: "Bubble Sort", angka: [50, 20, 80, 35, 65, 10], warna: "#5e81f4",
   soundEffects: [{ type: "beep", at: 1 }, { type: "coin", at: 9.5 }] };
+
 export default makeScene2D(function* (view) {
   view.fill("#11131f");
   view.scale(Math.min(view.width() / 1280, view.height() / 720));
   const data = props.angka.slice(0, 8);
   const gap = 900 / data.length;
-  const pos = i => -450 + gap / 2 + i * gap;
-  const title = <Txt text={props.judul} y={-290} fontSize={64} fill="#ffffff" />;
-  const info = <Txt text="Bandingkan dua angka bersebelahan" y={300} fontSize={34} fill="#9aa5ce" />;
-  view.add([title, info]);
+  const pos = (i) => -450 + gap / 2 + i * gap;
+  const info = new Txt({ text: "Bandingkan dua angka", y: 300, fontSize: 34, fill: "#9aa5ce" });
+  view.add(new Txt({ text: props.judul, y: -290, fontSize: 64, fill: "#ffffff" }));
+  view.add(info);
   const items = data.map((v, i) => {
-    const h = 80 + v * 4;
-    const bar = <Rect x={pos(i)} y={230 - h / 2} width={gap - 24} height={h} radius={18} fill={props.warna} />;
-    const label = <Txt text={String(v)} x={pos(i)} y={200} fontSize={36} fill="#ffffff" />;
-    view.add([bar, label]);
+    const tinggi = 80 + v * 4;
+    const bar = new Rect({ x: pos(i), y: 230 - tinggi / 2, width: gap - 24, height: tinggi, radius: 18, fill: props.warna });
+    const label = new Txt({ text: String(v), x: pos(i), y: 200, fontSize: 36, fill: "#ffffff" });
+    view.add(bar);
+    view.add(label);
     return { v, bar, label };
   });
   yield* waitFor(0.8);
@@ -94,7 +108,27 @@ export default makeScene2D(function* (view) {
   info.text("Selesai, semua angka terurut!");
   yield* items[0].bar.fill("#2ec4b6", 0.3);
 });`;
-CODE.three=CODE.three.replace('const props = { ','const props = { warnaObjek: "#00d4ff", warnaCincin: "#ff3df5", ').replace('color: 0x00d4ff','color: props.warnaObjek').replace('color: 0xff3df5','color: props.warnaCincin');
+CODE.three=String.raw`import * as THREE from "three";
+
+export const config = { aspect: "9:16", fps: 30, duration: 8 };
+export const props = { warnaObjek: "#00d4ff", warnaCincin: "#ff3df5", soundEffects: [{ type: "boom", at: 0 }] };
+let knot, ring;
+
+export function setup({ scene, camera }) {
+  scene.background = new THREE.Color("#050a24");
+  camera.position.z = 9;
+  knot = new THREE.Mesh(new THREE.TorusKnotGeometry(1.2, 0.38, 180, 32), new THREE.MeshStandardMaterial({ color: props.warnaObjek, metalness: 0.7, roughness: 0.2 }));
+  ring = new THREE.Mesh(new THREE.TorusGeometry(2.4, 0.05, 16, 120), new THREE.MeshBasicMaterial({ color: props.warnaCincin }));
+  const a = new THREE.PointLight("#ff3df5", 60), b = new THREE.PointLight("#ffd000", 60);
+  a.position.set(3, 3, 3);
+  b.position.set(-3, -2, 3);
+  scene.add(knot, ring, a, b, new THREE.AmbientLight("#ffffff", 0.4));
+}
+
+export function animate({ time }) {
+  knot.rotation.set(time * 0.7, time, 0);
+  ring.rotation.set(time * 1.3, time * 0.4, 0);
+}`;
 const FILES={remotion:'intro.tsx',motion:'promo.js',canvas:'algoritma.ts',three:'scene.js'};
 const NAMES6=[['Intro Channel','remotion'],['Promo Aplikasi','motion'],['Penjelasan Algoritma','canvas']];
 const fresh=NAMES6.map(([n,e])=>({...mk(nextId++,n,e),file:FILES[e]}));
