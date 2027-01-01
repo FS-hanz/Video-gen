@@ -48,3 +48,9 @@ Jika pengguna mengirim pesan error beserta nomor baris, perbaiki dan kirim ulang
 - Motion Canvas (subset): `export default makeScene2D(function* (view) {...})`; hanya Rect, Circle, Txt (prop `text`), createRef, all, chain, waitFor, tween `node().x(nilai, detik)`. Properti: x, y, width, height, size, opacity, scale (angka), rotation, fill, radius, fontSize.
 - Three.js: `setup({scene,camera,renderer,width,height,media})` dan `animate({time,frame,progress,...})`; global `THREE` r160, tanpa addon atau model eksternal.
 - Gambar di Remotion/Framer: prop `media.nama` (src). Aturan "tanpa DOM/JSX" di atas hanya berlaku untuk mode canvas.
+
+## Versi 1.6
+- Rasio: `config.aspect` = "9:16" (720x1280), "16:9" (1280x720), "1:1" (1080x1080), atau "4:3" (960x720). Buat tata letak relatif terhadap width/height.
+- Teks, warna, angka, dan daftar taruh di `const props`, lalu baca di dalam render/komponen, agar bisa diedit di tab Props. Warna format "#rrggbb".
+- Format file: Remotion .tsx, Motion Canvas .ts, Framer Motion dan Three.js .js.
+- Motion Canvas: `view.width()`, `view.height()`, dan `view.scale(n)` tersedia.

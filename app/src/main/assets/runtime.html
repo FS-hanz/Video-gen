@@ -97,15 +97,15 @@ async function draw(f){
     user.animate&&user.animate({...three,frame:f,time:f/cfg.fps,progress:f/(cfg.fps*cfg.duration)});
     three.renderer.render(three.scene,three.camera);ctx.drawImage(three.renderer.domElement,0,0,W,H)}
   else if(engine==='motioncanvas'){
-    if(!gen||f<at){view=new MCNode({fill:'#000000'});gen=user.scene(view);at=-1}
+    if(!gen||f<at){view=new MCNode({fill:'#000000',width:W,height:H,scale:1});gen=user.scene(view);at=-1}
     while(at<f){gen.next();at++}
-    ctx.fillStyle=view.v.fill;ctx.fillRect(0,0,W,H);ctx.translate(W/2,H/2);view.kids.forEach(k=>k.paint(ctx))}
+    ctx.fillStyle=view.v.fill;ctx.fillRect(0,0,W,H);ctx.translate(W/2,H/2);ctx.scale(view.v.scale,view.v.scale);view.kids.forEach(k=>k.paint(ctx))}
   else{
     const host=document.getElementById('dom');host.style.width=W+'px';host.style.height=H+'px';
     const framer=false;
     if(framer&&(f<at||!root)){reset();vt=1000}
     if(!root)root=ReactDOM.createRoot(host);
-    if(!framer||at<0)ReactDOM.flushSync(()=>root.render(h2(Frame.Provider,{value:f},h2(user.main,{media:srcs(),...(user.props||{})}))));
+    if(!framer||at<0)ReactDOM.flushSync(()=>root.render(h2(Frame.Provider,{value:f},h2(user.main,{...user.props,media:srcs()}))));
     if(framer){const target=1000+f*1000/cfg.fps;await new Promise(r=>setTimeout(r,at<0?30:0));
       do{vt=Math.min(target,vt+16);const q=queue;queue=[];q.forEach(c=>c(vt));await null;await null}while(vt<target);at=f}
     const keep=vt;vt=null;const shot=await htmlToImage.toCanvas(host,{width:W,height:H,pixelRatio:1,skipFonts:true,style:{zIndex:'0',position:'static'}});vt=keep;ctx.drawImage(shot,0,0,W,H)}
@@ -115,11 +115,14 @@ const pv=document.createElement('canvas');
 const frame=f=>job(async()=>{await draw(f);return cv.toDataURL('image/jpeg',0.95)});
 const thumb=f=>job(async()=>{await draw(f);const s=Math.min(1,480/Math.max(cv.width,cv.height));pv.width=Math.round(cv.width*s);pv.height=Math.round(cv.height*s);
   pv.getContext('2d').drawImage(cv,0,0,pv.width,pv.height);return pv.toDataURL('image/jpeg',0.7)});
-const load=code=>job(async()=>{
+const ASPECT={"9:16":[720,1280],"16:9":[1280,720],"1:1":[1080,1080],"4:3":[960,720]};
+const load=(code,aspect,over)=>job(async()=>{
   try{
     const kind=detect(code),u=compile(code,kind);
     const need={canvas:u.render,three:u.setup,motioncanvas:u.scene,remotion:u.main,framer:u.main}[kind];
     if(!need)return fail({canvas:'Fungsi render(ctx, info) tidak ditemukan',three:'Fungsi setup({scene,camera}) tidak ditemukan',motioncanvas:'export default makeScene2D(...) tidak ditemukan',remotion:'Komponen (export) tidak ditemukan',framer:'Komponen (export) tidak ditemukan'}[kind]);
+    const size=ASPECT[aspect||u.config.aspect];if(size)[u.config.width,u.config.height]=size;
+    Object.assign(u.props,over||{});
     const names=u.props.media||[],list=u.props.soundEffects||[];
     if(!Array.isArray(names)||!Array.isArray(list))return fail('props.media dan props.soundEffects harus berupa array');
     u.ph=Object.fromEntries(names.map(n=>[n,holder(n)]));

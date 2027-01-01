@@ -53,7 +53,8 @@ class MainActivity : ComponentActivity() {
     ui.webChromeClient = object : WebChromeClient() {
       override fun onShowFileChooser(w: WebView, cb: ValueCallback<Array<Uri>>, p: FileChooserParams): Boolean {
         chooser?.onReceiveValue(null); chooser = cb
-        pick.launch(p.createIntent().setType(if (p.acceptTypes.firstOrNull()?.contains("/") == true) p.acceptTypes[0] else "*/*"))
+        val type = p.acceptTypes.firstOrNull()?.takeIf { it.startsWith("image/") || it.startsWith("audio/") } ?: "*/*"
+        pick.launch(Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType(type))
         return true
       }
     }
@@ -106,7 +107,7 @@ class MainActivity : ComponentActivity() {
             lock.withLock {
               when (cmd) {
                 "load" -> {
-                  val r = JSONObject(engine.run("load(${JSONObject.quote(a.getString("code"))})"))
+                  val r = JSONObject(engine.run("load(${JSONObject.quote(a.getString("code"))},${JSONObject.quote(a.getString("aspect"))},${a.getJSONObject("over")})"))
                   if (!r.has("error")) {
                     val c = cfgOf(a.getJSONObject("base"), r.getJSONObject("config"))
                     engine.js("setup(${c.json()})")
