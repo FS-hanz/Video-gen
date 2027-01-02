@@ -29,7 +29,7 @@ render=async()=>{
   let r=await check();
   if(stopped)r={error:'Render dibatalkan'};
   if(!r.error){const s=settings(),on=i=>$$('.sw')[i].classList.contains('on');
-    r=await call('render',{cfg:{...r.cfg,fps:s.fps,duration:val(3)==='Kustom'?+range.value:r.cfg.duration,crf:{Low:30,Medium:23,High:19,Ultra:15}[qual.querySelector('.on').textContent]},scale:outScale(),format:val(2).split(' ')[0],hw:on(0),notify:on(1),peek:on(2)})}
+    r=await call('render',{cfg:{...r.cfg,fps:s.fps,duration:val(3)==='Kustom'?+range.value:r.cfg.duration,crf:{Low:30,Medium:23,High:19,Ultra:15}[qual.querySelector('.on').textContent]},scale:outScale(),format:val(2).split(' ')[0],hw:on(0),notify:on(1),peek:on(2),sfxVol:vol(0),audioVol:vol(1)})}
   busy=false;touch();$('go').textContent='Render ulang';$('rinfo').textContent=r.error||'Tersimpan di '+r.folder;toast(r.error||'Render selesai')
 };
 // Render dari Beranda: pilih proyek dulu
@@ -50,7 +50,7 @@ let lastDur=5,agreed=false;
 const slowNote=document.createElement('p');slowNote.hidden=true;slowNote.style.cssText='margin:12px 0 0;padding:12px 14px;border-radius:16px;background:#5c3b00;color:#ffe2a8;font-size:13px;line-height:1.45';peekImg.before(slowNote);
 const dur9=()=>val(3)==='Kustom'?+range.value:lastDur;
 const slow=()=>['remotion','motion'].includes(P()?.engine)&&dur9()>30;
-const slowText=()=>'Video '+dur9()+' detik dengan '+ENG[P().engine]+' bisa sangat lama (di atas 1 menit bisa berjam-jam) dan membuat HP lag. Untuk video panjang lebih cocok Motion Canvas atau Three.js.';
+const slowText=()=>'Video '+dur9()+' detik dengan '+ENG[P().engine]+' bisa sangat lama (di atas 1 menit bisa berjam-jam) dan membuat HP lag. Untuk video panjang lebih cocok GSAP, Motion Canvas, atau Three.js.';
 const warn=()=>{slowNote.hidden=!slow();if(!slowNote.hidden)slowNote.textContent=slowText()};
 const oc9=check;check=async()=>{const r=await oc9();if(r&&r.cfg)lastDur=r.cfg.duration;warn();return r};
 range.addEventListener('input',warn);document.addEventListener('click',()=>setTimeout(warn));

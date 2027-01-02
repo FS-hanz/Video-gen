@@ -4,7 +4,7 @@
 <script>// jam virtual agar Framer Motion bisa dirender per frame
 let vt=null,queue=[];const realNow=performance.now.bind(performance),realRaf=window.requestAnimationFrame.bind(window);
 performance.now=()=>vt===null?realNow():vt;window.requestAnimationFrame=f=>vt===null?realRaf(f):queue.push(f);
-delete Element.prototype.animate;</script><script src="lib/react.production.min.js"></script><script src="lib/react-dom.production.min.js"></script><script src="lib/babel.min.js"></script><script src="lib/three.min.js"></script><script src="lib/html-to-image.js"></script><script>
+delete Element.prototype.animate;</script><script src="lib/react.production.min.js"></script><script src="lib/react-dom.production.min.js"></script><script src="lib/babel.min.js"></script><script src="lib/three.min.js"></script><script src="lib/gsap.min.js"></script><script src="lib/html-to-image.js"></script><script>
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 let user={},cfg={},media={},pending=0,raf=0,wav=null;
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
@@ -33,7 +33,8 @@ function rSpring({frame,fps,delay=0,config={}}){const {damping=10,stiffness=100,
 // ---- Framer Motion (subset, dihitung per frame)
 const DEF={x:0,y:0,scale:1,rotate:0,opacity:1},EASE={linear:t=>t,easeIn:t=>t*t*t,easeOut:t=>1-Math.pow(1-t,3),easeInOut:t=>t<.5?4*t*t*t:1-Math.pow(2-2*t,3)/2};
 const AnimatePresence=({children})=>children;
-const motion=new Proxy({},{get:(cache,tag)=>cache[tag]||(cache[tag]=function({initial,animate={},transition={},style,children,...rest}){
+const motion=new Proxy({},{get:(cache,tag)=>cache[tag]||(cache[tag]=function({initial,animate={},variants,transition={},style,children,...rest}){
+  if(typeof animate==='string')animate=variants?.[animate]||{};if(typeof initial==='string')initial=variants?.[initial];transition=animate.transition||transition;animate={...animate};delete animate.transition;
   const t=useCurrentFrame()/cfg.fps,s={...style},from=initial||{},tf={};
   for(const k of new Set([...Object.keys(from),...Object.keys(animate)])){
     const tr={...transition,...transition[k]},to=animate[k]??from[k];
@@ -51,10 +52,10 @@ const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
 const mix=(a,b,t)=>typeof a==='number'?a+(b-a)*t:(/^#\w{6}$/.test(a)&&/^#\w{6}$/.test(b))?'#'+[1,3,5].map(i=>Math.round(mix(parseInt(a.substr(i,2),16),parseInt(b.substr(i,2),16),t)).toString(16).padStart(2,'0')).join(''):(t<1?a:b);
 class MCNode{constructor(p={}){this.kids=[];this.v={x:0,y:0,width:100,height:100,opacity:1,scale:1,rotation:0,fill:null,stroke:null,lineWidth:4,radius:0,fontSize:48,text:'',...p};
     if(p.size!==undefined)this.v.width=this.v.height=p.size;
-    for(const k in this.v)if(!['ref','children','size'].includes(k))this[k]=(to,d)=>to===undefined?this.v[k]:d!==undefined?this.tween(k,to,d):(this.v[k]=to,this);
+    for(const k in this.v)if(!['ref','children','size'].includes(k))this[k]=(to,d,fn)=>to===undefined?this.v[k]:d!==undefined?this.tween(k,to,d,fn):(this.v[k]=to,this);
     this.size=(to,d)=>d?all(this.width(to,d),this.height(to,d)):(this.v.width=this.v.height=to,this);
     if(p.ref)p.ref.node=this}
-  *tween(k,to,d){if(!(d>0)){this.v[k]=to;return}const a=this.v[k],n=Math.max(1,Math.round(d*cfg.fps));for(let i=1;i<=n;i++){this.v[k]=mix(a,to,ease(i/n));yield}}
+  *tween(k,to,d,fn=ease){if(!(d>0)){this.v[k]=to;return}const a=this.v[k],n=Math.max(1,Math.round(d*cfg.fps));for(let i=1;i<=n;i++){this.v[k]=mix(a,to,fn(i/n));yield}}
   add(c){this.kids.push(...[c].flat())}
   paint(c){const p=this.v;c.save();c.translate(p.x,p.y);c.rotate(p.rotation*Math.PI/180);c.scale(p.scale,p.scale);c.globalAlpha*=p.opacity;c.fillStyle=p.fill;this.shape(c,p);this.kids.forEach(k=>k.paint(c));c.restore()}
   shape(){}}
@@ -67,10 +68,26 @@ function* all(...g){let live=g.flat(Infinity).filter(x=>x&&typeof x.next==='func
 function* chain(...g){for(const x of g.flat(Infinity))if(x&&x[Symbol.iterator])yield*x}
 function* waitFor(s){for(let i=0;i<Math.round(s*cfg.fps);i++)yield}
 const makeScene2D=f=>f;
+class MCImg extends MCNode{shape(c,p){const i=p.src&&p.src.width?p.src:media[p.src];if(i)c.drawImage(i,-p.width/2,-p.height/2,p.width,p.height)}}
+class Line extends MCNode{shape(c,p){const q=p.points||[];if(q.length<2)return;let len=0;for(let i=1;i<q.length;i++)len+=Math.hypot(q[i][0]-q[i-1][0],q[i][1]-q[i-1][1]);
+  c.setLineDash([len*(p.end??1),len]);c.beginPath();q.forEach((a,i)=>c[i?'lineTo':'moveTo'](a[0],a[1]));c.strokeStyle=p.stroke||'#fff';c.lineWidth=p.lineWidth;c.stroke()}}
+function* delay(s,g){yield*waitFor(s);if(g)yield*g}
+const sequence=(d,...g)=>all(...g.flat().map((x,i)=>delay(i*d,x)));
+function* loop(n,f){for(let i=0;i<n;i++)yield*f(i)}
+// ---- tambahan Remotion
+function Loop({durationInFrames,children}){return h2(Frame.Provider,{value:useCurrentFrame()%durationInFrames},children)}
+function Series({children}){let at=0;return React.Children.map(children,c=>{const from=at;at+=c.props.durationInFrames;return h2(Sequence,{from,durationInFrames:c.props.durationInFrames},c.props.children)})}
+Series.Sequence=()=>null;
+const bez=(a,b,c,d)=>x=>{let l=0,h=1,t=x;for(let i=0;i<20;i++){t=(l+h)/2;if(3*(1-t)**2*t*a+3*(1-t)*t*t*c+t**3<x)l=t;else h=t}return 3*(1-t)**2*t*b+3*(1-t)*t*t*d+t**3};
+const Easing={linear:t=>t,quad:t=>t*t,cubic:t=>t*t*t,ease:bez(.42,0,1,1),bezier:bez,in:f=>f,out:f=>t=>1-f(1-t),inOut:f=>t=>t<.5?f(t*2)/2:1-f(2-t*2)/2};
+const interpolateColors=(v,i,o)=>{let k=0;while(k<i.length-2&&v>i[k+1])k++;return mix(o[k],o[k+1],clamp((v-i[k])/(i[k+1]-i[k]),0,1))};
+const random=seed=>{let h=2166136261;for(const c of String(seed))h=Math.imul(h^c.charCodeAt(0),16777619);return (h>>>0)/4294967296};
 // ---- pemilihan engine
 let engine='canvas',root=null,gen=null,view=null,at=-1,three=null;
-const NAMES=['interpolate','spring','clamp','React','useCurrentFrame','useVideoConfig','AbsoluteFill','Sequence','Img','motion','AnimatePresence','THREE','makeScene2D','Rect','Circle','Txt','createRef','all','chain','waitFor','__h','media','registerRoot','Composition','staticFile'];
-function detect(c){return /makeScene2D/.test(c)?'motioncanvas':/useCurrentFrame|AbsoluteFill/.test(c)?'remotion':/<motion\./.test(c)?'framer':/THREE\./.test(c)?'three':'canvas'}
+const NAMES=['interpolate','spring','clamp','React','useCurrentFrame','useVideoConfig','AbsoluteFill','Sequence','Img','motion','AnimatePresence','THREE','makeScene2D','Rect','Circle','Txt','createRef','all','chain','waitFor','__h','media','registerRoot','Composition','staticFile','gsap','useMemo','useState','useEffect','useRef','Series','Loop','Easing','interpolateColors','random','Audio','Node','Line','delay','sequence','loop','easeInOutCubic','linear'];
+function detect(c){const f=m=>new RegExp('(from|import)\\s*["\']'+m).test(c);
+  return f('@motion-canvas/')?'motioncanvas':f('(framer-motion|motion/react)')?'framer':f('remotion')?'remotion':f('gsap')?'gsap':f('three')?'three':
+  /makeScene2D/.test(c)?'motioncanvas':/<motion\./.test(c)?'framer':/registerRoot|useCurrentFrame|AbsoluteFill/.test(c)?'remotion':/gsap\./.test(c)?'gsap':/THREE\./.test(c)?'three':'canvas'}
 let captured=null;const Composition=()=>null;
 const findComp=e=>!e||!e.props?null:e.props.component?e.props:[].concat(e.props.children||[]).map(findComp).find(Boolean);
 const registerRoot=Root=>{captured=findComp(Root({}))};
@@ -84,10 +101,11 @@ function compile(code,kind){captured=null;
   const pick=n=>'typeof '+n+'!="undefined"?'+n+':null';
   const tail='\n;return {config:('+pick('config')+')||{},props:('+pick('props')+')||{},render:'+pick('render')+',setup:'+pick('setup')+',animate:'+pick('animate')+',scene:'+pick('__scene')+',main:'+(main?pick(main):pick('Scene'))+'}';
   const rem=kind==='remotion';
-  return new Function(...NAMES,'{'+src+tail+'}')(rem?rInterpolate:interpolate,rem?rSpring:spring,clamp,window.React,useCurrentFrame,useVideoConfig,AbsoluteFill,Sequence,Img,motion,AnimatePresence,window.THREE,makeScene2D,Rect,Circle,Txt,createRef,all,chain,waitFor,h,media,registerRoot,Composition,p=>p)
+  return new Function(...NAMES,'{'+src+tail+'}')(rem?rInterpolate:interpolate,rem?rSpring:spring,clamp,window.React,useCurrentFrame,useVideoConfig,AbsoluteFill,Sequence,kind==='motioncanvas'?MCImg:Img,motion,AnimatePresence,window.THREE,makeScene2D,Rect,Circle,Txt,createRef,all,chain,waitFor,h,media,registerRoot,Composition,p=>p,window.gsap,React.useMemo,React.useState,React.useEffect,React.useRef,Series,Loop,Easing,interpolateColors,random,()=>null,MCNode,Line,delay,sequence,loop,ease,t=>t)
 }
 let lastSig=null,lastShot=null,drawErr="";
-function reset(){lastSig=lastShot=null;drawErr="";at=-1;gen=null;vt=null;queue=[];if(root){root.unmount();root=null}if(three){three.renderer.dispose();three.renderer.forceContextLoss();three=null}}
+let tlx=null;
+function reset(){tlx&&tlx.kill();tlx=null;lastSig=lastShot=null;drawErr="";at=-1;gen=null;vt=null;queue=[];if(root){root.unmount();root=null}if(three){three.renderer.dispose();three.renderer.forceContextLoss();three=null}}
 function setup(c){reset();cfg=c;cv.width=c.width;cv.height=c.height;return 'ok'}
 function setMedia(n,url){pending++;const i=new Image();i.onload=()=>{media[n]=i;pending--};i.onerror=()=>pending--;i.src=url;return 'ok'}
 const srcs=()=>Object.fromEntries((user.props.media||[]).map(n=>[n,media[n]?media[n].src:holder(n).toDataURL()]));
@@ -100,6 +118,10 @@ async function draw(f){
       three={renderer,scene:new THREE.Scene(),camera:new THREE.PerspectiveCamera(50,W/H,.1,1000),THREE,width:W,height:H,media:all_};three.camera.position.z=5;user.setup(three)}
     user.animate&&user.animate({...three,frame:f,time:f/cfg.fps,progress:f/(cfg.fps*cfg.duration)});
     three.renderer.render(three.scene,three.camera);ctx.drawImage(three.renderer.domElement,0,0,W,H)}
+  else if(engine==='gsap'){
+    const info={frame:f,time:f/cfg.fps,fps:cfg.fps,width:W,height:H,progress:f/(cfg.fps*cfg.duration),media:all_,props:user.props};
+    if(!tlx){tlx=gsap.timeline({paused:true});user.setup&&user.setup({...info,tl:tlx,gsap})}
+    tlx.time(f/cfg.fps);user.render(ctx,info)}
   else if(engine==='motioncanvas'){
     if(!gen||f<at){view=new MCNode({fill:'#000000',width:W,height:H,scale:1});gen=user.scene(view);at=-1}
     while(at<f){gen.next();at++}
@@ -133,8 +155,8 @@ const load=(code,aspect,over)=>job(async()=>{
     if(captured){const c=captured;u.main=c.component;u.config={width:c.width,height:c.height,fps:c.fps,duration:c.durationInFrames/c.fps};u.props={...c.defaultProps}}
     u.imgKeys=Object.keys(u.props).filter(k=>/logo|gambar|image|foto/i.test(k)&&typeof u.props[k]==='string');
     if(u.imgKeys.length)u.props.media=u.imgKeys;
-    const need={canvas:u.render,three:u.setup,motioncanvas:u.scene,remotion:u.main,framer:u.main}[kind];
-    if(!need)return fail({canvas:'Fungsi render(ctx, info) tidak ditemukan',three:'Fungsi setup({scene,camera}) tidak ditemukan',motioncanvas:'export default makeScene2D(...) tidak ditemukan',remotion:'Komponen (export) tidak ditemukan',framer:'Komponen (export) tidak ditemukan'}[kind]);
+    const need={gsap:u.render,canvas:u.render,three:u.setup,motioncanvas:u.scene,remotion:u.main,framer:u.main}[kind];
+    if(!need)return fail({gsap:'Fungsi render(ctx, info) tidak ditemukan',canvas:'Fungsi render(ctx, info) tidak ditemukan',three:'Fungsi setup({scene,camera}) tidak ditemukan',motioncanvas:'export default makeScene2D(...) tidak ditemukan',remotion:'Komponen (export) tidak ditemukan',framer:'Komponen (export) tidak ditemukan'}[kind]);
     const size=ASPECT[aspect||u.config.aspect];if(size)[u.config.width,u.config.height]=size;
     Object.assign(u.props,over||{});
     const names=u.props.media||[],list=u.props.soundEffects||[];

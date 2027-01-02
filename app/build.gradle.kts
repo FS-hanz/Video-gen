@@ -4,7 +4,7 @@ android {
   defaultConfig {
     applicationId = "id.codemotion"; minSdk = 29; targetSdk = 35
     versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
-    versionName = "1.9.$versionCode"
+    versionName = "2.0.$versionCode"
     ndk { abiFilters += "arm64-v8a" }
   }
   val ks = rootProject.file("sideload.jks")

@@ -29,7 +29,7 @@ suspend fun WebView.js(script: String): String = suspendCancellableCoroutine { c
   evaluateJavascript(script) { r -> c.resume((JSONTokener(r).nextValue() as? String) ?: "") }
 }
 
-suspend fun render(ctx: Context, web: WebView, cfg: Cfg, audio: Uri?, format: String, hw: Boolean, scale: Int, peek: Boolean, onPeek: (String) -> Unit, progress: (String) -> Unit): Uri {
+suspend fun render(ctx: Context, web: WebView, cfg: Cfg, audio: Uri?, format: String, hw: Boolean, scale: Int, sfxVol: Int, audioVol: Int, peek: Boolean, onPeek: (String) -> Unit, progress: (String) -> Unit): Uri {
   val dir = File(ctx.cacheDir, "job").apply { deleteRecursively(); mkdirs() }
   try {
     web.js("stop()"); web.js("setup(${cfg.json()})")
@@ -72,7 +72,11 @@ suspend fun render(ctx: Context, web: WebView, cfg: Cfg, audio: Uri?, format: St
       else {
         if (scale > 0) a += listOf("-vf", sc)
         tracks.forEach { a += listOf("-i", it.path) }
-        if (tracks.size == 2) a += listOf("-filter_complex", "[1:a][2:a]amix=inputs=2:duration=longest:normalize=0[a]", "-map", "0:v", "-map", "[a]")
+        if (tracks.isNotEmpty()) {
+          val f = tracks.mapIndexed { i, t -> "[${i + 1}:a]volume=${(if (t.name == "sfx.wav") sfxVol else audioVol) / 100.0}[a$i]" }.joinToString(";")
+          val mix = if (tracks.size == 2) ";[a0][a1]amix=inputs=2:duration=longest:normalize=0[a]" else ";[a0]anull[a]"
+          a += listOf("-filter_complex", f + mix, "-map", "0:v", "-map", "[a]")
+        }
         if (tracks.isNotEmpty()) a += listOf("-c:a", if (ext == "webm") "libopus" else "aac")
         a += codec
       }

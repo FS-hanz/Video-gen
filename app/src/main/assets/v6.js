@@ -154,15 +154,20 @@ function form(pr){
   for(const [k,v] of Object.entries(pr)){
     if(k==='media')h+=v.map(n=>'<button class="btn tonal" data-img="'+esc(n)+'">Upload gambar '+esc(n)+'</button>').join('');
     else if(k==='soundEffects')h+=v.map((s,i)=>'<label>Efek suara '+(i+1)+' (jenis, detik)</label><select data-fx="'+i+'" data-f="type">'+['beep','click','pop','boom','coin','whoosh'].map(t=>'<option'+(t===s.type?' selected':'')+'>'+t+'</option>').join('')+'</select><input type="number" step="0.1" min="0" data-fx="'+i+'" data-f="at" value="'+(+s.at||0)+'">').join('');
-    else{const type=typeof v==='boolean'?'checkbox':typeof v==='number'?'number':/^#[0-9a-f]{6}$/i.test(v)?'color':'text';
-      h+='<label>'+esc(k)+(Array.isArray(v)?' (pisahkan dengan koma)':'')+'</label><input type="'+type+'" data-k="'+esc(k)+'" '+(type==='checkbox'?(v?'checked':''):'value="'+esc(String(v)).replace(/"/g,'&quot;')+'"')+'>'}
+    else{const label='<label>'+esc(k)+(Array.isArray(v)?(typeof v[0]==='number'?' (pisahkan dengan koma)':' (satu per baris)'):'')+'</label>',q=x=>esc(String(x)).replace(/"/g,'&quot;');
+      if(typeof v==='boolean')h+=label+'<input type="checkbox" data-k="'+q(k)+'"'+(v?' checked':'')+'>';
+      else if(typeof v==='number')h+=label+'<input type="number" data-k="'+q(k)+'" value="'+v+'">';
+      else if(/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(v))h+=label+'<button type="button" class="colbtn" data-color="'+q(k)+'"><i style="background:'+v+'"></i>'+v+'</button>';
+      else if(Array.isArray(v)&&typeof v[0]!=='number')h+=label+'<textarea data-k="'+q(k)+'" rows="'+Math.min(10,v.length*2)+'">'+q(v.join('\n'))+'</textarea>';
+      else if(!Array.isArray(v)&&String(v).length>30)h+=label+'<textarea data-k="'+q(k)+'" rows="4">'+q(v)+'</textarea>';
+      else h+=label+'<input data-k="'+q(k)+'" value="'+q(v)+'">'}
   }
   panel.innerHTML=h?h+'<div><button class="btn tonal" id="reset">Kembalikan nilai dari kode</button></div>':'<p style="color:var(--mut)">Kode ini belum punya const props.</p>';
   panel.pr=pr
 }
 panel.addEventListener('change',e=>{const t=e.target,pr=panel.pr,o=ov();
   if(t.dataset.fx){const l=pr.soundEffects;l[t.dataset.fx][t.dataset.f]=t.dataset.f==='at'?+t.value:t.value;o.soundEffects=l}
-  else{const k=t.dataset.k,v=pr[k];o[k]=t.type==='checkbox'?t.checked:t.type==='number'?+t.value:Array.isArray(v)?t.value.split(',').map(x=>typeof v[0]==='number'?+x||0:x.trim()):t.value;pr[k]=o[k]}
+  else{const k=t.dataset.k,v=pr[k];o[k]=t.type==='checkbox'?t.checked:t.type==='number'?+t.value:Array.isArray(v)?typeof v[0]==='number'?t.value.split(/[,\n]/).map(x=>+x||0):t.value.split('\n').map(x=>x.trim()).filter(Boolean):t.value;pr[k]=o[k]}
   touch();later()});
 panel.addEventListener('click',e=>{if(e.target.id==='reset'){P().overs={};touch();check()}});
 const ratioText=(w,h)=>{let a=w,b=h;while(b)[a,b]=[b,a%b];return w/a+':'+h/a};

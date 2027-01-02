@@ -69,6 +69,12 @@ class MainActivity : ComponentActivity() {
       }
     }
     setContentView(root)
+    @Suppress("DEPRECATION")
+    if (Build.VERSION.SDK_INT >= 30) window.setDecorFitsSystemWindows(false)
+    else window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+    @Suppress("DEPRECATION")
+    run { window.statusBarColor = Color.TRANSPARENT; window.navigationBarColor = Color.TRANSPARENT }
+    window.isNavigationBarContrastEnforced = false
     onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
       override fun handleOnBackPressed() { ui.evaluateJavascript("back()") { if (it != "true") finish() } }
     })
@@ -95,6 +101,7 @@ class MainActivity : ComponentActivity() {
           window.insetsController?.setSystemBarsAppearance(if (light) it else 0, it)
         }
       }
+      "link" -> try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://trakteer.id/Frhanz"))) } catch (e: Exception) {}
       "cancel" -> { job?.cancel(); FFmpegKit.cancel(); reply(id, JSONObject()) }
       "image" -> { images[a.getString("name")] = a.getString("data"); reply(id, JSONObject()) }
       "audio" -> {
@@ -140,7 +147,7 @@ class MainActivity : ComponentActivity() {
     window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     try {
       Notif.start(this)
-      render(this, engine, c, audio?.let { Uri.fromFile(it) }, format, a.getBoolean("hw"), a.getInt("scale"), a.getBoolean("peek"), { ui.evaluateJavascript("showPeek(${JSONObject.quote(it)})", null) }) {
+      render(this, engine, c, audio?.let { Uri.fromFile(it) }, format, a.getBoolean("hw"), a.getInt("scale"), a.optInt("sfxVol", 100), a.optInt("audioVol", 100), a.getBoolean("peek"), { ui.evaluateJavascript("showPeek(${JSONObject.quote(it)})", null) }) {
         Notif.update(this, it); ui.evaluateJavascript("progress(${JSONObject.quote(it)})", null)
       }
       if (a.getBoolean("notify")) Notif.done(this, "Render selesai", null)

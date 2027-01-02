@@ -215,6 +215,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
       <button class="chip" data-engine="motion"><svg class="ic s"><use href="#wave"/></svg>Framer Motion</button>
       <button class="chip" data-engine="canvas"><svg class="ic s"><use href="#shape"/></svg>Motion Canvas</button>
       <button class="chip" data-engine="three"><svg class="ic"><use href="#chip"/></svg>Three.js</button>
+      <button class="chip" data-engine="gsap"><svg class="ic"><use href="#wave"/></svg>GSAP</button>
     </div>
     <div class="tools"><span class="fname" id="fname"></span><button class="btn tonal" id="upBtn" data-act="upload"><svg class="ic s"><use href="#up"/></svg>Upload file</button><span id="extra" style="display:contents"></span></div>
     <div class="editor" id="edbox"><div class="ln" id="ln"></div><div class="wrap"><pre id="hl" aria-hidden="true"></pre><textarea id="src" spellcheck="false" autocapitalize="off" wrap="off" aria-label="Editor kode"></textarea></div></div>
@@ -253,6 +254,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
     <button class="row" data-new="remotion"><span class="badge"><svg class="ic"><use href="#atom"/></svg></span><span class="t">Remotion<small>Komponen React berbasis frame</small></span></button>
     <button class="row" data-new="motion"><span class="badge"><svg class="ic"><use href="#wave"/></svg></span><span class="t">Framer Motion<small>Animasi deklaratif React</small></span></button>
     <button class="row" data-new="canvas"><span class="badge"><svg class="ic"><use href="#shape"/></svg></span><span class="t">Motion Canvas<small>Scene TypeScript dengan generator</small></span></button>
+    <button class="row" data-new="gsap"><span class="badge"><svg class="ic"><use href="#wave"/></svg></span><span class="t">GSAP<small>Timeline di canvas, ringan</small></span></button>
     <button class="row" data-new="three"><span class="badge"><svg class="ic"><use href="#chip"/></svg></span><span class="t">Three.js<small>Animasi 3D</small></span></button>
   </div>
   <div class="sheet" id="renderSheet" style="max-height:92%;overflow-y:auto"><div class="grab"></div><h3 id="rtitle">Render video</h3>
@@ -506,5 +508,6 @@ function start(s){
 <script src="bridge.js"></script>
 <script src="v6.js"></script>
 <script src="v7.js"></script>
+<script src="v10.js"></script>
 </body>
 </html>

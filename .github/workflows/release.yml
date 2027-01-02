@@ -13,13 +13,13 @@ jobs:
       - name: Unduh library engine
         run: |
           mkdir -p app/src/main/assets/lib && cd app/src/main/assets/lib
-          for p in react@18.3.1/umd/react.production.min.js react-dom@18.3.1/umd/react-dom.production.min.js @babel/standalone@7.26.4/babel.min.js three@0.160.0/build/three.min.js html-to-image@1.11.11/dist/html-to-image.js; do
+          for p in react@18.3.1/umd/react.production.min.js react-dom@18.3.1/umd/react-dom.production.min.js @babel/standalone@7.26.4/babel.min.js three@0.160.0/build/three.min.js gsap@3.12.5/dist/gsap.min.js html-to-image@1.11.11/dist/html-to-image.js; do
             curl -fsSL "https://cdn.jsdelivr.net/npm/$p" -o "$(basename $p)"
           done
       - run: gradle assembleRelease --no-daemon
       - run: cp app/build/outputs/apk/release/app-release.apk CodeMotion.apk
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.9.${{ github.run_number }}
+          tag_name: v2.0.${{ github.run_number }}
           files: CodeMotion.apk
           generate_release_notes: true

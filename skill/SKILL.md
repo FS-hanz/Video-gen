@@ -25,3 +25,10 @@ Di proyek resmi, file ini menjadi scene dan didaftarkan di makeProject.
 
 # Three.js (.js)
 `import * as THREE from "three";`, `export const config`, `export const props`, `export function setup({scene, camera})`, `export function animate({time, progress})`. Tanpa addon atau model eksternal. Di luar CodeMotion, renderer dan loop harus disediakan sendiri.
+
+## GSAP (.js, ringan)
+Pertanyaan engine kini: Remotion, Framer Motion, Motion Canvas, atau GSAP. Untuk video di atas 30 detik sarankan GSAP atau Motion Canvas.
+`import gsap from "gsap";` lalu `export const config`, `export const props`, `export function setup({tl, width, height})` (buat objek baru di sini dan animasikan dengan tl.to/fromTo), `export function render(ctx, {time, width, height, media, props})` (gambar di canvas 2D). Tanpa DOM, selector, ScrollTrigger, atau plugin.
+
+## Fitur tambahan
+Remotion: Series, Loop, Easing, interpolateColors, random, Audio diabaikan. Motion Canvas: Node, Img (src = media), Line (points [[x,y]], end 0-1), delay, sequence, loop, easing linear/easeInOutCubic. Framer Motion: variants.
