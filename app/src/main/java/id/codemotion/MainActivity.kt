@@ -102,6 +102,7 @@ class MainActivity : ComponentActivity() {
         }
       }
       "link" -> try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://trakteer.id/Frhanz"))) } catch (e: Exception) {}
+      "version" -> reply(id, JSONObject().put("v", packageManager.getPackageInfo(packageName, 0).versionName))
       "cancel" -> { job?.cancel(); FFmpegKit.cancel(); reply(id, JSONObject()) }
       "image" -> { images[a.getString("name")] = a.getString("data"); reply(id, JSONObject()) }
       "audio" -> {
